@@ -1,0 +1,153 @@
+<section class="category-page">
+  <div class="container">
+    <nav
+      class="breadcrumb"
+      [attr.aria-label]="t('category.breadcrumbAria')"
+    >
+      <a routerLink="/">{{ t('category.home') }}</a>
+      @if (category()?.parent; as parent) {
+        <span aria-hidden="true">/</span>
+        <a [routerLink]="['/categories', parent.slug]">{{ categoryName(parent.name) }}</a>
+      }
+      @if (category(); as current) {
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ categoryName(current.name) }}</span>
+      }
+    </nav>
+
+    @if (loading()) {
+      <div
+        class="state"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        {{ t('category.loading') }}
+      </div>
+    } @else if (error()) {
+      <div
+        class="error-box"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        <p>{{ error() ? t(error()!.key, error()!.params) : '' }}</p>
+        <a
+          class="secondary-link"
+          routerLink="/"
+        >
+          {{ t('category.backHome') }}
+        </a>
+      </div>
+    } @else if (category(); as current) {
+      <header
+        class="category-header"
+        [class.with-image]="!!categoryBannerImage(current)"
+        [class.with-fallback-icon]="!categoryBannerImage(current)"
+      >
+        @if (categoryBannerImage(current); as bannerUrl) {
+          <img
+            class="category-hero-image"
+            [src]="bannerUrl"
+            [alt]="categoryName(current.name)"
+          />
+        } @else {
+          <div
+            class="category-hero-fallback"
+            aria-hidden="true"
+          >
+            <app-category-icon [iconKey]="current.iconKey" />
+          </div>
+        }
+
+        <div
+          class="category-heading"
+          [attr.dir]="language() === 'ar' ? 'rtl' : null"
+        >
+          <p class="eyebrow">{{ t('category.sectionEyebrow') }}</p>
+          <h1 class="title-fluid">{{ categoryName(current.name) }}</h1>
+          <p class="category-count">{{ t('category.count', { count: current.productCount }) }}</p>
+        </div>
+      </header>
+
+      @if (isSubcategoryListing()) {
+        <section
+          class="subcategory-section"
+          aria-labelledby="subcategories-title"
+        >
+          <div
+            class="subcategory-heading"
+            [attr.dir]="language() === 'ar' ? 'rtl' : null"
+          >
+            <p class="eyebrow">{{ t('category.subcategoryEyebrow') }}</p>
+            <h2
+              id="subcategories-title"
+              class="title-one-line"
+            >
+              {{ t('category.subcategoryTitle') }}
+            </h2>
+          </div>
+
+          <div class="subcategory-circles">
+            @for (child of current.children; track child.id) {
+              <a
+                class="subcategory-circle-card"
+                [routerLink]="childCategoryLink(child)"
+                [attr.aria-label]="
+                  t('category.subcategoryAria', { name: categoryName(child.name) })
+                "
+                [class.is-animating]="animatingChildId() === child.id"
+                [attr.aria-busy]="animatingChildId() === child.id ? 'true' : null"
+                (click)="openChildCategory(child, $event)"
+              >
+                <span
+                  class="circle-ring"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="circle-media"
+                    [class.has-image]="!!childImageUrl(child)"
+                  >
+                    @if (childImageUrl(child); as childImage) {
+                      <img
+                        [src]="childImage"
+                        [alt]="categoryName(child.name)"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    } @else {
+                      <span
+                        class="circle-fallback"
+                        aria-hidden="true"
+                      >
+                        <app-category-icon [iconKey]="child.iconKey" />
+                      </span>
+                    }
+                  </span>
+                </span>
+
+                <span class="circle-copy">
+                  <span class="circle-name">{{ categoryName(child.name) }}</span>
+                  <span class="circle-count">
+                    {{ t('category.subcategoryCount', { count: child.productCount }) }}
+                  </span>
+                  <span class="circle-cta">{{ t('category.subcategoryCta') }}</span>
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      } @else {
+        <div class="products-grid">
+          @for (product of products(); track product.id) {
+            <app-product-card [product]="product" />
+          } @empty {
+            <p class="empty-state">{{ t('category.empty') }}</p>
+          }
+        </div>
+
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          (pageChange)="changePage($event)"
+        />
+      }
+    }
+  </div>
+</section>

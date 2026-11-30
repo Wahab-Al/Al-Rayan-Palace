@@ -1,4 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+
+import { LanguageStore } from '../../../../core/state/language.store';
 
 @Component({
   selector: 'app-pagination',
@@ -11,6 +13,11 @@ export class Pagination {
   totalPages = input.required<number>();
 
   pageChange = output<number>();
+
+  private readonly languageStore = inject(LanguageStore);
+
+  readonly t = this.languageStore.t;
+  readonly language = this.languageStore.language;
 
   pages = computed(() => Array.from({ length: this.totalPages() }, (_, index) => index + 1));
 

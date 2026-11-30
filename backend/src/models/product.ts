@@ -1,9 +1,11 @@
-import { Schema, model } from 'mongoose';
+import { Schema, model, Types } from 'mongoose';
 
 export interface IProduct {
   title: string;
   description?: string;
   category: string;
+  categoryId?: Types.ObjectId;
+  categoryNormalized?: string;
   mediaUrl: string;
   mediaType: 'image' | 'video';
   mediaPublicId?: string;
@@ -19,6 +21,8 @@ const ProductSchema = new Schema<IProduct>(
     title: { type: String, required: true },
     description: String,
     category: { type: String, default: 'Uncategorized' },
+    categoryId: { type: Schema.Types.ObjectId, ref: 'Category' },
+    categoryNormalized: { type: String },
     mediaUrl: { type: String, required: true },
     mediaType: { type: String, enum: ['image', 'video'], default: 'image' },
     mediaPublicId: { type: String },
@@ -38,5 +42,8 @@ const ProductSchema = new Schema<IProduct>(
 
 ProductSchema.index({ featured: -1, createdAt: -1 });
 ProductSchema.index({ category: 1, featured: -1, createdAt: -1 });
+ProductSchema.index({ categoryId: 1 });
+ProductSchema.index({ categoryNormalized: 1 });
+ProductSchema.index({ categoryId: 1, categoryNormalized: 1 });
 
 export default model<IProduct>('Product', ProductSchema);

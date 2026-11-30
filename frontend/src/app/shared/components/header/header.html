@@ -6,34 +6,80 @@
     >
       <img
         src="/alrayan-logo.png"
-        alt="Al Rayan Palace"
+        [alt]="t('brand.name')"
         class="brand-logo"
       />
 
-      <span class="brand-name"> Al Rayan Palace </span>
+      <span class="brand-name"> {{ t('brand.name') }} </span>
     </a>
 
     <nav class="nav">
-      <a routerLink="/"> Home </a>
+      <a routerLink="/"> {{ t('header.home') }} </a>
+
+      <div
+        class="language-switcher"
+        role="group"
+        [attr.aria-label]="t('header.languageGroup')"
+        dir="ltr"
+      >
+        <button
+          type="button"
+          class="language-button"
+          [class.active]="language() === 'ar'"
+          [attr.aria-pressed]="language() === 'ar'"
+          (click)="setLanguage('ar')"
+        >
+          AR
+        </button>
+
+        <span
+          class="language-separator"
+          aria-hidden="true"
+          >|</span
+        >
+
+        <button
+          type="button"
+          class="language-button"
+          [class.active]="language() === 'en'"
+          [attr.aria-pressed]="language() === 'en'"
+          (click)="setLanguage('en')"
+        >
+          EN
+        </button>
+      </div>
 
       <button
         type="button"
         class="theme-toggle"
         [attr.aria-pressed]="theme() === 'dark'"
-        [attr.aria-label]="theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        [attr.aria-label]="
+          theme() === 'dark' ? t('header.switchToLight') : t('header.switchToDark')
+        "
         (click)="toggleTheme()"
       >
         <span aria-hidden="true">{{ theme() === 'dark' ? '☀' : '☾' }}</span>
-        <span class="theme-label">{{ theme() === 'dark' ? 'Light' : 'Dark' }} mode</span>
+        <span class="theme-label">
+          {{ theme() === 'dark' ? t('header.lightModeLabel') : t('header.darkModeLabel') }}
+        </span>
       </button>
 
       @if (isAuthenticated()) {
-        @if (!isManagePage()) {
+        @if (!isProductsPage()) {
           <a
             class="admin-link"
             routerLink="/admin/products"
           >
-            Manage
+            {{ t('header.manage') }}
+          </a>
+        }
+
+        @if (!isCategoriesPage()) {
+          <a
+            class="admin-link"
+            routerLink="/admin/categories"
+          >
+            {{ t('header.categories') }}
           </a>
         }
 
@@ -42,7 +88,7 @@
           class="admin-link logout-button"
           (click)="logout()"
         >
-          Logout
+          {{ t('header.logout') }}
         </button>
       } @else {
         <a
@@ -50,14 +96,14 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          Instagram
+          {{ t('header.instagram') }}
         </a>
 
         <a
           class="admin-link"
           routerLink="/admin/login"
         >
-          Admin
+          {{ t('header.admin') }}
         </a>
       }
     </nav>

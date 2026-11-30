@@ -1,20 +1,22 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
-
-import { ActivatedRoute, Router } from '@angular/router';
-import { distinctUntilChanged, map } from 'rxjs';
+import { DomSanitizer, Meta, Title, type SafeResourceUrl } from '@angular/platform-browser';
 
 import { Hero } from '../../components/hero/hero';
-import { CategoryFilter } from '../../components/category-filter/category-filter';
+import { CategoryGallery } from '../../components/category-gallery/category-gallery';
 import { ProductCard } from '../../components/product-card/product-card';
-import { Pagination } from '../../components/pagination/pagination';
 
 import { CatalogStore } from '../../state/catalog.store';
+import { CategoryService } from '../../services/category';
+import { LanguageStore } from '../../../../core/state/language.store';
+import { STORE_INFO, type StoreContactConfig } from '../../../../core/config/store-info';
+import { apiErrorMessage } from '../../../../core/errors/api-error-message';
+import type { LocalizedMessage } from '../../../../core/i18n/translations';
+import type { CategoryTreeNode } from '../../../../shared/models/category';
 
 @Component({
   selector: 'app-home',
-  imports: [Hero, CategoryFilter, ProductCard, Pagination],
+  imports: [Hero, CategoryGallery, ProductCard],
   providers: [CatalogStore],
   templateUrl: './home.html',
   styleUrl: './home.scss',
@@ -22,74 +24,118 @@ import { CatalogStore } from '../../state/catalog.store';
 export class Home {
   private readonly catalogStore = inject(CatalogStore);
 
-  private readonly route = inject(ActivatedRoute);
-
-  private readonly router = inject(Router);
+  private readonly categoryService = inject(CategoryService);
 
   private readonly title = inject(Title);
 
   private readonly meta = inject(Meta);
 
-  readonly products = this.catalogStore.products;
-  readonly categories = this.catalogStore.categories;
-  readonly allPreview = this.catalogStore.allPreview;
+  private readonly languageStore = inject(LanguageStore);
+
+  private readonly storeInfo = inject(STORE_INFO);
+
+  private readonly sanitizer = inject(DomSanitizer);
+
+  readonly t = this.languageStore.t;
+  readonly language = this.languageStore.language;
+
   readonly featuredProducts = this.catalogStore.featuredProducts;
-  readonly selectedCategory = this.catalogStore.selectedCategory;
-  readonly currentPage = this.catalogStore.currentPage;
-  readonly totalPages = this.catalogStore.totalPages;
-  readonly loading = this.catalogStore.isLoading;
-  readonly error = this.catalogStore.loadError;
+
+  readonly contacts: readonly StoreContactConfig[] = this.storeInfo.contacts;
+
+  readonly mapEmbedUrl: SafeResourceUrl | null = this.buildMapEmbedUrl(
+    this.storeInfo.locationEmbedUrl,
+  );
+
+  readonly mapLinkUrl: string | null = this.buildMapLinkUrl(this.storeInfo.locationUrl);
+
+  readonly categories = signal<CategoryTreeNode[]>([]);
+  readonly categoriesLoading = signal(true);
+  readonly categoriesError = signal<LocalizedMessage | null>(null);
 
   constructor() {
-    this.title.setTitle('Al Rayan Palace | Furniture and Interior Decor');
-    this.meta.updateTag({
-      name: 'description',
-      content:
-        'Discover furniture, furnishings, and interior decor collections from Al Rayan Palace in Qatar.',
-    });
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:title', content: 'Al Rayan Palace' });
-    this.meta.updateTag({
-      property: 'og:description',
-      content: 'Furniture, furnishings, and interior decor in Qatar.',
+    effect(() => {
+      const brand = this.t('brand.name');
+      this.language();
+      this.title.setTitle(this.t('home.metaTitle', { brand }));
+      this.meta.updateTag({ name: 'description', content: this.t('home.metaDescription') });
+      this.meta.updateTag({ property: 'og:type', content: 'website' });
+      this.meta.updateTag({ property: 'og:title', content: brand });
+      this.meta.updateTag({
+        property: 'og:description',
+        content: this.t('home.metaOgDescription'),
+      });
     });
 
     this.catalogStore.loadFeaturedProducts();
-
-    this.route.queryParamMap
-      .pipe(
-        map((params) => {
-          const rawPage = Number.parseInt(params.get('page') ?? '1', 10);
-          return {
-            category: params.get('category') || 'all',
-            page: Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1,
-          };
-        }),
-        distinctUntilChanged(
-          (previous, current) =>
-            previous.page === current.page && previous.category === current.category,
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((query) => this.catalogStore.loadProducts(query));
+    this.loadCategories();
   }
 
-  changePage(page: number): void {
-    this.router.navigate([], {
-      queryParams: {
-        page,
-      },
-      queryParamsHandling: 'merge',
-    });
+  /** Only the fixed short link supplied by the client is exposed as an external link. */
+  private buildMapLinkUrl(rawUrl: string): string | null {
+    try {
+      const url = new URL(rawUrl.trim());
+
+      if (url.protocol !== 'https:' || url.hostname !== 'maps.app.goo.gl') {
+        return null;
+      }
+
+      return url.toString();
+    } catch {
+      return null;
+    }
   }
 
-  onCategoryChange(category: string): void {
-    this.router.navigate([], {
-      queryParams: {
-        category: category === 'all' ? null : category,
-        page: 1,
-      },
-      queryParamsHandling: 'merge',
-    });
+  /** Only a verified HTTPS Google Maps embed URL is trusted for the iframe. */
+  private buildMapEmbedUrl(rawUrl: string): SafeResourceUrl | null {
+    const value = rawUrl.trim();
+
+    if (!value) {
+      return null;
+    }
+
+    try {
+      const url = new URL(value);
+      const allowedHosts = new Set([
+        'google.com',
+        'www.google.com',
+        'maps.google.com',
+        'www.maps.google.com',
+      ]);
+      const isEmbed =
+        url.pathname.startsWith('/maps/embed') || url.searchParams.get('output') === 'embed';
+
+      if (
+        url.protocol !== 'https:' ||
+        !allowedHosts.has(url.hostname) ||
+        !url.pathname.startsWith('/maps') ||
+        !isEmbed
+      ) {
+        return null;
+      }
+
+      return this.sanitizer.bypassSecurityTrustResourceUrl(url.toString());
+    } catch {
+      return null;
+    }
+  }
+
+  private loadCategories(): void {
+    this.categoriesLoading.set(true);
+    this.categoriesError.set(null);
+
+    this.categoryService
+      .getCategories()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: ({ categories }) => {
+          this.categories.set(categories);
+          this.categoriesLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.categoriesError.set(apiErrorMessage(error, 'categoryGallery.errorFallback'));
+          this.categoriesLoading.set(false);
+        },
+      });
   }
 }

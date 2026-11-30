@@ -3,16 +3,16 @@
     class="back-link"
     routerLink="/"
   >
-    ← Back to catalog
+    {{ t('productDetail.back') }}
   </a>
 
   @if (loading()) {
-    <div class="state">Loading product...</div>
+    <div class="state">{{ t('productDetail.loading') }}</div>
   }
 
   @if (error()) {
     <div class="error-box">
-      {{ error() }}
+      {{ error() ? t(error()!.key, error()!.params) : '' }}
     </div>
   }
 
@@ -33,7 +33,7 @@
               </div>
               <div
                 class="gallery-thumbnails"
-                aria-label="Product images"
+                [attr.aria-label]="t('productDetail.imagesAria')"
                 [class.single-thumbnail]="item.images.length === 2"
               >
                 @for (image of item.images; track image; let index = $index) {
@@ -41,18 +41,18 @@
                     <button
                       type="button"
                       class="gallery-thumbnail"
-                      [attr.aria-label]="'Show product image ' + (index + 1)"
+                      [attr.aria-label]="t('productDetail.showImage', { index: index + 1 })"
                       (click)="selectImage(index)"
                     >
                       <img
                         [src]="image"
-                        [alt]="item.title + ' image ' + (index + 1)"
+                        [alt]="t('productDetail.imageAlt', { title: item.title, index: index + 1 })"
                       />
                       @if (item.images.length === 3) {
                         <span
                           class="thumbnail-hint"
                           aria-hidden="true"
-                          >Click me</span
+                          >{{ t('productDetail.clickMe') }}</span
                         >
                       }
                     </button>
@@ -79,16 +79,24 @@
         }
       </div>
 
-      <div class="content">
+      <div
+        class="content"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
         @if (item.featured) {
-          <span class="featured"> Featured </span>
+          <span
+            class="featured"
+            [attr.dir]="language() === 'ar' ? 'rtl' : null"
+          >
+            {{ t('productDetail.featured') }}
+          </span>
         }
 
         <span class="category">
           {{ item.category }}
         </span>
 
-        <h1>
+        <h1 class="title-fluid">
           {{ item.title }}
         </h1>
 
@@ -98,44 +106,46 @@
           </p>
         }
 
-        @if (item.instagramUrl) {
-          <a
-            class="contact-button"
-            [href]="item.instagramUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View Product on Instagram
-          </a>
-        } @else {
-          <div class="contact-actions">
+        <div class="contact-actions">
+          @if (instagramHref(item); as instagramUrl) {
             <a
-              class="contact-button"
-              href="https://www.instagram.com/alrayan_palacee/"
+              class="contact-button instagram-button"
+              [href]="instagramUrl"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Contact us on Instagram
+              <svg
+                class="instagram-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M7.75 2C4.57 2 2 4.57 2 7.75v8.5C2 19.43 4.57 22 7.75 22h8.5C19.43 22 22 19.43 22 16.75v-8.5C22 4.57 19.43 2 16.75 2h-8.5Zm0 2h8.5c1.52 0 2.75 1.23 2.75 2.75v8.5c0 1.52-1.23 2.75-2.75 2.75h-8.5A2.75 2.75 0 0 1 5 16.25v-8.5C5 5.23 6.23 4 7.75 4Zm8.75 1.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"
+                ></path>
+              </svg>
+              <span>{{ t('productDetail.viewInstagram') }}</span>
             </a>
-            <button
-              class="copy-product-link"
-              type="button"
-              (click)="copyProductLink()"
-            >
-              {{ linkCopied() ? 'Link copied' : 'Copy product link' }}
-            </button>
-          </div>
-          <p
-            class="copy-link-hint"
-            aria-live="polite"
-          >
-            {{
-              linkCopied()
-                ? 'Paste the link into your Instagram chat.'
-                : 'Copy the link to ask us about this product in chat.'
-            }}
-          </p>
-        }
+          }
+          <app-whatsapp-button
+            [product]="item"
+            (shareStart)="resetShareHint()"
+            (copyResult)="onCopyResult($event)"
+          />
+        </div>
+
+        <p
+          class="copy-link-hint"
+          aria-live="polite"
+        >
+          @if (copyFailed()) {
+            {{ t('productDetail.copyFailedHint') }}
+          } @else if (linkCopied()) {
+            {{ t('productDetail.copiedHint') }}
+          } @else {
+            {{ t('productDetail.copyHint') }}
+          }
+        </p>
       </div>
     </div>
   }

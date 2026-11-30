@@ -1,13 +1,14 @@
-
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 
 import { validateUploadedMedia } from '../middleware/validateUploadedMedia.js';
 import {
+  bulkAssignCategory,
   createProduct,
   deleteProduct,
   getAdminProduct,
   getAdminProducts,
+  getAdminUnassignedProducts,
   updateProduct,
 } from '../controller/product.controller.js';
 
@@ -33,6 +34,10 @@ router.use(requireAdmin);
 router.use(requireTrustedOrigin);
 
 router.get('/', getAdminProducts);
+
+router.get('/unassigned', getAdminUnassignedProducts);
+
+router.patch('/bulk-assign-category', bulkAssignCategory);
 
 router.get('/:id', getAdminProduct);
 

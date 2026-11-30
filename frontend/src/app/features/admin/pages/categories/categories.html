@@ -1,0 +1,368 @@
+<section
+  class="admin-categories"
+  [attr.dir]="language() === 'ar' ? 'rtl' : null"
+>
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">{{ t('common.administration') }}</p>
+      <h1 class="title-one-line">{{ t('categories.title') }}</h1>
+      <p class="subtitle">{{ t('categories.subtitle') }}</p>
+    </div>
+
+    <div class="header-actions">
+      <a
+        class="secondary-button"
+        routerLink="/admin/products/unassigned"
+      >
+        {{ t('common.unassignedProducts') }}
+      </a>
+      <a
+        class="secondary-button"
+        routerLink="/admin/products"
+      >
+        {{ t('common.backToProducts') }}
+      </a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="error-box">{{ t(error()!.key, error()!.params) }}</div>
+  }
+
+  @if (notice()) {
+    <div class="success-box">{{ t(notice()!.key, notice()!.params) }}</div>
+  }
+
+  <form
+    class="create-card"
+    [formGroup]="createForm"
+    (ngSubmit)="createCategory()"
+  >
+    <h2 class="title-one-line">{{ t('categories.addCardTitle') }}</h2>
+
+    <div class="create-grid">
+      <label>
+        <span>{{ t('common.name') }}</span>
+        <input
+          type="text"
+          formControlName="name"
+          maxlength="80"
+          [attr.placeholder]="t('categories.namePlaceholder')"
+        />
+      </label>
+
+      <label>
+        <span>{{ t('categories.parent') }}</span>
+        <select formControlName="parentId">
+          <option value="">{{ t('categories.mainCategory') }}</option>
+          @for (main of mainCategories(); track main.id) {
+            <option [value]="main.id">{{ categoryName(main.name) }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>{{ t('categories.iconKey') }}</span>
+        <input
+          type="text"
+          formControlName="iconKey"
+          maxlength="60"
+        />
+      </label>
+
+      <button
+        class="primary-button"
+        type="submit"
+        [disabled]="saving()"
+      >
+        {{ t('categories.addCategory') }}
+      </button>
+    </div>
+
+    @if (createForm.controls.name.invalid && createForm.controls.name.touched) {
+      <small>{{ t('categories.nameRequiredLong') }}</small>
+    }
+  </form>
+
+  @if (editing(); as category) {
+    <div class="edit-card">
+      <h2 class="title-fluid">
+        {{ t('categories.editTitle', { name: categoryName(category.name) }) }}
+      </h2>
+
+      <div class="create-grid">
+        <label>
+          <span>{{ t('common.name') }}</span>
+          <input
+            type="text"
+            maxlength="80"
+            [value]="editName()"
+            (input)="setEditNameFromEvent($event)"
+          />
+        </label>
+
+        <label>
+          <span>{{ t('categories.iconKey') }}</span>
+          <input
+            type="text"
+            maxlength="60"
+            [value]="editIconKey()"
+            (input)="setEditIconFromEvent($event)"
+          />
+        </label>
+
+        <label class="legacy-field">
+          <span>{{ t('categories.legacyAliases') }}</span>
+          <input
+            type="text"
+            [value]="editLegacy()"
+            (input)="setEditLegacyFromEvent($event)"
+          />
+        </label>
+
+        <div class="edit-actions">
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="saving()"
+            (click)="saveEdit()"
+          >
+            {{ t('common.save') }}
+          </button>
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="saving()"
+            (click)="cancelEdit()"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+
+      @if (editError()) {
+        <p
+          class="edit-error"
+          role="alert"
+        >
+          {{ t(editError()!.key, editError()!.params) }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (conflicts().length > 0) {
+    <section class="conflicts">
+      <h2 class="title-one-line">{{ t('categories.aliasConflicts') }}</h2>
+      <p>{{ t('categories.aliasConflictsDescription') }}</p>
+
+      @for (conflict of conflicts(); track conflict.id) {
+        <article class="conflict-row">
+          <strong>{{ conflict.normalizedValue }}</strong>
+
+          <div class="conflict-actions">
+            @for (
+              candidateId of conflict.candidateCategoryIds;
+              track candidateId;
+              let index = $index
+            ) {
+              <button
+                type="button"
+                class="secondary-button"
+                [disabled]="saving()"
+                (click)="resolveConflict(conflict, candidateId)"
+              >
+                {{
+                  t('categories.assignToCategory', {
+                    name: categoryName(
+                      conflict.candidateCategoryNames[index] ?? t('categories.fallbackCategory')
+                    ),
+                  })
+                }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="danger-button"
+              [disabled]="saving()"
+              (click)="dismissConflict(conflict)"
+            >
+              {{ t('categories.dismiss') }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  @if (loading()) {
+    <div class="state">{{ t('categories.loading') }}</div>
+  } @else if (orderedCategories().length === 0) {
+    <div class="state">{{ t('categories.empty') }}</div>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t('categories.colCategory') }}</th>
+            <th>{{ t('categories.colParent') }}</th>
+            <th>{{ t('categories.colProducts') }}</th>
+            <th>{{ t('categories.colStatus') }}</th>
+            <th>{{ t('categories.colOrder') }}</th>
+            <th>{{ t('categories.colActions') }}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (category of orderedCategories(); track category.id) {
+            <tr [class.child-row]="category.parentId">
+              <td>
+                <div class="category-cell">
+                  <div class="category-thumb">
+                    @if (category.image; as image) {
+                      <img
+                        [src]="image.url"
+                        [alt]="categoryName(category.name)"
+                      />
+                    } @else {
+                      <span aria-hidden="true">{{ categoryName(category.name).charAt(0) }}</span>
+                    }
+                  </div>
+
+                  <div>
+                    <strong>{{ categoryName(category.name) }}</strong>
+                    <span class="slug">{{ category.slug }}</span>
+                    @if (category.legacyCategoryValues.length > 0) {
+                      <span class="legacy">
+                        {{ t('categories.aliasesLabel') }}
+                        {{ category.legacyCategoryValues.join(', ') }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ parentName(category) }}</td>
+              <td>{{ category.productCount }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.inactive]="!category.isActive && !category.archived"
+                  [class.archived]="category.archived"
+                >
+                  {{
+                    category.archived
+                      ? t('categories.archived')
+                      : category.isActive
+                        ? t('categories.active')
+                        : t('categories.inactive')
+                  }}
+                </span>
+              </td>
+              <td>
+                <div class="order-actions">
+                  <button
+                    type="button"
+                    [attr.aria-label]="t('categories.moveUp')"
+                    [disabled]="isFirst(category) || saving()"
+                    (click)="move(category, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="t('categories.moveDown')"
+                    [disabled]="isLast(category) || saving()"
+                    (click)="move(category, 1)"
+                  >
+                    ↓
+                  </button>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="action-button"
+                    (click)="startEdit(category)"
+                  >
+                    {{ t('common.edit') }}
+                  </button>
+
+                  <label class="action-button upload-button">
+                    {{
+                      imageUploadingId() === category.id
+                        ? t('categories.uploading')
+                        : t('common.image')
+                    }}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                      (change)="onImageSelected(category, $event)"
+                    />
+                  </label>
+
+                  @if (category.image) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="removeImage(category)"
+                    >
+                      {{ t('categories.removeImage') }}
+                    </button>
+                  }
+
+                  @if (!category.archived) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      [disabled]="saving()"
+                      (click)="toggleStatus(category)"
+                    >
+                      {{
+                        category.isActive ? t('categories.deactivate') : t('categories.activate')
+                      }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [disabled]="saving()"
+                      (click)="archive(category)"
+                    >
+                      {{ t('categories.archive') }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="action-button"
+                      [disabled]="saving()"
+                      (click)="restore(category)"
+                    >
+                      {{ t('categories.restore') }}
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="danger-button"
+                    [disabled]="saving() || category.productCount > 0 || hasChildren(category)"
+                    [title]="
+                      category.productCount > 0 || hasChildren(category)
+                        ? t('categories.deleteBlocked')
+                        : t('categories.deleteCategory')
+                    "
+                    (click)="deleteCategory(category)"
+                  >
+                    {{ t('common.delete') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

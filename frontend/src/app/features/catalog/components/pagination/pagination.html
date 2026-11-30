@@ -1,14 +1,14 @@
 @if (totalPages() > 1) {
   <nav
     class="pagination"
-    aria-label="Product pagination"
+    [attr.aria-label]="t('pagination.aria')"
   >
     <button
       type="button"
       [disabled]="currentPage() === 1"
       (click)="previousPage()"
     >
-      Previous
+      {{ t('pagination.previous') }}
     </button>
 
     <div class="page-numbers">
@@ -28,7 +28,7 @@
       [disabled]="currentPage() === totalPages()"
       (click)="nextPage()"
     >
-      Next
+      {{ t('pagination.next') }}
     </button>
   </nav>
 }

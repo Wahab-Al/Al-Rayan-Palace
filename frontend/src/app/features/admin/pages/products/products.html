@@ -1,16 +1,20 @@
-<section class="admin-products">
+<section
+  class="admin-products"
+  [attr.dir]="language() === 'ar' ? 'rtl' : null"
+>
   <div class="page-header">
     <div>
-      <p class="eyebrow">Administration</p>
-      <h1>Products</h1>
-      <p class="subtitle">Manage your furniture catalog.</p>
+      <p class="eyebrow">{{ t('common.administration') }}</p>
+      <h1 class="title-one-line">{{ t('products.title') }}</h1>
+      <p class="subtitle">{{ t('products.subtitle') }}</p>
     </div>
 
     <a
       class="primary-button"
       routerLink="/admin/products/new"
-      >Add Product</a
     >
+      {{ t('products.addProduct') }}
+    </a>
   </div>
 
   <form
@@ -18,55 +22,55 @@
     (submit)="onSearchSubmit($event)"
   >
     <div class="filter-field search-field">
-      <label for="product-search">Search products</label>
+      <label for="product-search">{{ t('products.searchLabel') }}</label>
       <input
         id="product-search"
         type="search"
         maxlength="120"
         [value]="searchQuery()"
         (input)="setSearchQueryFromEvent($event)"
-        aria-label="Search by product name, category, type or featured status"
-        placeholder="Name, category, type or featured"
+        [attr.aria-label]="t('products.searchAria')"
+        [attr.placeholder]="t('products.searchPlaceholder')"
       />
     </div>
 
     <div class="filter-field">
-      <label for="category-filter">Category</label>
+      <label for="category-filter">{{ t('common.category') }}</label>
       <select
         id="category-filter"
         [value]="selectedCategory()"
         (change)="setCategoryFilterFromEvent($event)"
       >
-        <option value="all">All categories</option>
+        <option value="all">{{ t('common.allCategories') }}</option>
         @for (category of categories(); track category) {
-          <option [value]="category">{{ category }}</option>
+          <option [value]="category">{{ categoryName(category) }}</option>
         }
       </select>
     </div>
 
     <div class="filter-field">
-      <label for="type-filter">Type</label>
+      <label for="type-filter">{{ t('common.type') }}</label>
       <select
         id="type-filter"
         [value]="selectedMediaType()"
         (change)="setMediaTypeFilterFromEvent($event)"
       >
-        <option value="all">All types</option>
-        <option value="image">Image</option>
-        <option value="video">Video</option>
+        <option value="all">{{ t('common.allTypes') }}</option>
+        <option value="image">{{ t('common.image') }}</option>
+        <option value="video">{{ t('common.video') }}</option>
       </select>
     </div>
 
     <div class="filter-field">
-      <label for="featured-filter">Featured</label>
+      <label for="featured-filter">{{ t('products.featuredLabel') }}</label>
       <select
         id="featured-filter"
         [value]="selectedFeatured()"
         (change)="setFeaturedFilterFromEvent($event)"
       >
-        <option value="all">All products</option>
-        <option value="true">Featured</option>
-        <option value="false">Not featured</option>
+        <option value="all">{{ t('common.allProducts') }}</option>
+        <option value="true">{{ t('common.featured') }}</option>
+        <option value="false">{{ t('common.notFeatured') }}</option>
       </select>
     </div>
 
@@ -75,28 +79,28 @@
         class="primary-button"
         type="submit"
       >
-        Search
+        {{ t('common.search') }}
       </button>
       <button
         class="action-button"
         type="button"
         (click)="clearFilters()"
       >
-        Clear
+        {{ t('common.clear') }}
       </button>
     </div>
   </form>
 
   @if (error()) {
-    <div class="error-box">{{ error() }}</div>
+    <div class="error-box">{{ t(error()!.key, error()!.params) }}</div>
   }
 
   @if (loading()) {
-    <div class="state">Loading products...</div>
+    <div class="state">{{ t('common.loading') }}</div>
   }
 
   @if (!loading() && !error() && products().length === 0) {
-    <div class="state">No products match the current filters.</div>
+    <div class="state">{{ t('products.empty') }}</div>
   }
 
   @if (!loading() && !error() && products().length > 0) {
@@ -104,11 +108,11 @@
       <table>
         <thead>
           <tr>
-            <th>Product</th>
-            <th>Category</th>
-            <th>Type</th>
-            <th>Featured</th>
-            <th>Actions</th>
+            <th>{{ t('products.colProduct') }}</th>
+            <th>{{ t('products.colCategory') }}</th>
+            <th>{{ t('products.colType') }}</th>
+            <th>{{ t('products.colFeatured') }}</th>
+            <th>{{ t('products.colActions') }}</th>
           </tr>
         </thead>
 
@@ -141,13 +145,13 @@
                 </div>
               </td>
 
-              <td>{{ product.category }}</td>
-              <td>{{ product.mediaType }}</td>
+              <td>{{ categoryName(product.category) }}</td>
+              <td>{{ product.mediaType === 'image' ? t('common.image') : t('common.video') }}</td>
               <td>
                 @if (product.featured) {
-                  <span class="badge">Featured</span>
+                  <span class="badge">{{ t('common.featured') }}</span>
                 } @else {
-                  <span class="muted">No</span>
+                  <span class="muted">{{ t('common.no') }}</span>
                 }
               </td>
 
@@ -157,14 +161,14 @@
                     class="action-button edit"
                     [routerLink]="['/admin/products', product.id, 'edit']"
                   >
-                    Edit
+                    {{ t('common.edit') }}
                   </a>
                   <button
                     type="button"
                     class="action-button delete"
                     (click)="openDeleteModal(product)"
                   >
-                    Delete
+                    {{ t('common.delete') }}
                   </button>
                 </div>
               </td>
@@ -177,14 +181,14 @@
     @if (totalPages() > 1) {
       <nav
         class="pagination"
-        aria-label="Products pagination"
+        [attr.aria-label]="t('products.paginationAria')"
       >
         <button
           type="button"
           [disabled]="currentPage() === 1"
           (click)="changePage(currentPage() - 1)"
         >
-          Previous
+          {{ t('common.previous') }}
         </button>
 
         @for (page of pageNumbers(); track page) {
@@ -202,7 +206,7 @@
           [disabled]="currentPage() === totalPages()"
           (click)="changePage(currentPage() + 1)"
         >
-          Next
+          {{ t('common.next') }}
         </button>
       </nav>
     }
@@ -215,28 +219,27 @@
     >
       <div
         class="delete-modal"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
         (click)="$event.stopPropagation()"
       >
         <div class="modal-icon">!</div>
-        <h2>Delete product?</h2>
-        <p>
-          Are you sure you want to delete <strong>{{ product.title }}</strong>?
-        </p>
-        <p class="modal-warning">This action cannot be undone.</p>
+        <h2 class="title-one-line">{{ t('products.deleteTitle') }}</h2>
+        <p>{{ t('products.deleteConfirm', { title: product.title }) }}</p>
+        <p class="modal-warning">{{ t('products.deleteWarning') }}</p>
         <div class="modal-actions">
           <button
             type="button"
             class="cancel-button"
             (click)="closeDeleteModal()"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
           <button
             type="button"
             class="confirm-delete-button"
             (click)="confirmDelete()"
           >
-            Delete
+            {{ t('common.delete') }}
           </button>
         </div>
       </div>

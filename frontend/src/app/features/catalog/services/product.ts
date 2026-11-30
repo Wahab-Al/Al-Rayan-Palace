@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import type { Product } from '../../../shared/models/product';
 import type { ProductListResponse } from '../../../shared/models/product-list-response';
+import type { UnassignedProductListResponse } from '../../../shared/models/category';
 
 @Injectable({
   providedIn: 'root',
@@ -31,6 +32,28 @@ export class ProductService {
     }
 
     return this.http.get<ProductListResponse>(this.apiUrl, { params });
+  }
+
+  getCategoryProducts(categoryId: string, page = 1, limit = 12): Observable<ProductListResponse> {
+    const params = new HttpParams()
+      .set('categoryId', categoryId)
+      .set('page', page)
+      .set('limit', limit);
+
+    return this.http.get<ProductListResponse>(this.apiUrl, { params });
+  }
+
+  getUnclassified(page = 1, limit = 12, search = ''): Observable<UnassignedProductListResponse> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    const trimmed = search.trim();
+
+    if (trimmed) {
+      params = params.set('search', trimmed);
+    }
+
+    return this.http.get<UnassignedProductListResponse>(`${this.apiUrl}/unclassified`, {
+      params,
+    });
   }
 
   getProduct(id: string): Observable<{ item: Product }> {

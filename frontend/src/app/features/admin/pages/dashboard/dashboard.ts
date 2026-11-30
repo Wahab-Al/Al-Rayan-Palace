@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../../../core/state/auth.store';
+import { LanguageStore } from '../../../../core/state/language.store';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -18,6 +19,11 @@ export class Dashboard {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly user = this.authStore.user;
+
+  private readonly languageStore = inject(LanguageStore);
+
+  readonly t = this.languageStore.t;
+  readonly language = this.languageStore.language;
 
   logout(): void {
     this.authStore

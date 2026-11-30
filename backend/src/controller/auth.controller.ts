@@ -1,8 +1,4 @@
-
-import type {
-  CookieOptions,
-  RequestHandler,
-} from 'express';
+import type { CookieOptions, RequestHandler } from 'express';
 
 import config from '../config/env.js';
 
@@ -46,11 +42,7 @@ export function createAuthController(
     try {
       const body: unknown = req.body;
 
-      if (
-        typeof body !== 'object' ||
-        body === null ||
-        Array.isArray(body)
-      ) {
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
         res.status(400).json({
           message: 'Username and password are required',
         });
@@ -62,18 +54,14 @@ export function createAuthController(
         password?: unknown;
       };
 
-      if (
-        typeof username !== 'string' ||
-        typeof password !== 'string'
-      ) {
+      if (typeof username !== 'string' || typeof password !== 'string') {
         res.status(400).json({
           message: 'Username and password are required',
         });
         return;
       }
 
-      const credentialsValid =
-        await dependencies.verifyAdminCredentials(username, password);
+      const credentialsValid = await dependencies.verifyAdminCredentials(username, password);
 
       if (!credentialsValid) {
         res.status(401).json({
@@ -105,10 +93,7 @@ export function createAuthController(
   };
 
   const logoutAdmin: RequestHandler = (_req, res) => {
-    res.clearCookie(
-      ADMIN_COOKIE_NAME,
-      getAdminCookieOptions(),
-    );
+    res.clearCookie(ADMIN_COOKIE_NAME, getAdminCookieOptions());
 
     res.status(200).json({
       message: 'Logged out',

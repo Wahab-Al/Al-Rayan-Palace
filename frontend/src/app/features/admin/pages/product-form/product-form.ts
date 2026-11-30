@@ -16,6 +16,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
 import { AdminProductsStore } from '../../state/admin-products.store';
+import { LanguageStore } from '../../../../core/state/language.store';
+import { localized, type LocalizedMessage } from '../../../../core/i18n/translations';
+import { localizedCategoryName } from '../../../../core/i18n/category-taxonomy';
+import { CategoryService } from '../../../catalog/services/category';
+import type { CategoryTreeNode } from '../../../../shared/models/category';
 
 export function mergeMediaFiles(current: File[], added: File[]): File[] {
   const merged = [...current];
@@ -51,14 +56,29 @@ export class ProductForm implements OnInit, OnDestroy {
 
   private readonly productStore = inject(AdminProductsStore);
 
-  private readonly validationError = signal<string | null>(null);
+  private readonly categoryService = inject(CategoryService);
+
+  private readonly validationError = signal<LocalizedMessage | null>(null);
+
+  private readonly languageStore = inject(LanguageStore);
+
+  readonly t = this.languageStore.t;
+  readonly language = this.languageStore.language;
+
+  readonly categoryName = (name: string): string => localizedCategoryName(name, this.language());
   readonly loading = this.productStore.isLoading;
   readonly submitting = this.productStore.isSaving;
-  readonly error = computed(() => this.validationError() ?? this.productStore.error());
+  readonly error = computed<LocalizedMessage | null>(
+    () => this.validationError() ?? this.productStore.error(),
+  );
 
-  readonly success = signal<string | null>(null);
+  readonly success = signal<LocalizedMessage | null>(null);
 
-  readonly categories = this.productStore.categories;
+  readonly categoryTree = signal<CategoryTreeNode[]>([]);
+
+  readonly categoriesLoading = signal(true);
+
+  readonly categoryGroups = computed(() => this.categoryTree());
 
   readonly selectedFiles = signal<File[]>([]);
 
@@ -75,7 +95,7 @@ export class ProductForm implements OnInit, OnDestroy {
 
     description: ['', Validators.maxLength(1000)],
 
-    category: ['', [Validators.required, Validators.maxLength(80)]],
+    categoryId: ['', Validators.required],
 
     featured: [false],
 
@@ -96,7 +116,7 @@ export class ProductForm implements OnInit, OnDestroy {
       this.form.patchValue({
         title: product.title,
         description: product.description ?? '',
-        category: product.category,
+        categoryId: product.categoryId ?? '',
         featured: product.featured,
         instagramUrl: product.instagramUrl ?? '',
       });
@@ -109,17 +129,34 @@ export class ProductForm implements OnInit, OnDestroy {
     });
 
     effect(() => {
+      const product = this.productStore.currentProduct();
+      const tree = this.categoryTree();
+
+      if (!product || product.categoryId || this.form.controls.categoryId.value) {
+        return;
+      }
+
+      const match = tree
+        .flatMap((main) => [main, ...main.children])
+        .find((category) => category.name === product.category);
+
+      if (match) {
+        this.form.controls.categoryId.setValue(match.id);
+      }
+    });
+
+    effect(() => {
       if (this.productStore.saveStatus() === 'success') {
         this.success.set(
-          this.isEdit() ? 'Product updated successfully.' : 'Product created successfully.',
+          localized(this.isEdit() ? 'productForm.successUpdate' : 'productForm.successCreate'),
         );
-        void this.router.navigateByUrl('/');
+        void this.router.navigateByUrl('/admin/products');
       }
     });
   }
 
   ngOnInit(): void {
-    this.productStore.loadCategories();
+    this.loadCategories();
     this.route.paramMap
       .pipe(
         map((params) => params.get('id')),
@@ -154,9 +191,7 @@ export class ProductForm implements OnInit, OnDestroy {
     if ((!areImages && !isSingleVideo) || (areImages && files.length > 3)) {
       input.value = '';
 
-      this.validationError.set(
-        'Choose 1 to 3 images, or choose a single video. Do not mix media types.',
-      );
+      this.validationError.set(localized('productForm.mediaMixError'));
 
       return;
     }
@@ -166,7 +201,7 @@ export class ProductForm implements OnInit, OnDestroy {
     if (files.some((file) => file.size > maxSize)) {
       input.value = '';
 
-      this.validationError.set('Each file must be 25MB or smaller.');
+      this.validationError.set(localized('productForm.mediaSizeError'));
 
       return;
     }
@@ -188,7 +223,7 @@ export class ProductForm implements OnInit, OnDestroy {
     }
 
     if (!this.isEdit() && this.selectedFiles().length === 0) {
-      this.validationError.set('Please select 1 to 3 images or one video.');
+      this.validationError.set(localized('productForm.mediaRequiredError'));
 
       return;
     }
@@ -199,7 +234,7 @@ export class ProductForm implements OnInit, OnDestroy {
 
     formData.append('description', this.form.controls.description.value.trim());
 
-    formData.append('category', this.form.controls.category.value.trim());
+    formData.append('categoryId', this.form.controls.categoryId.value);
 
     formData.append('featured', String(this.form.controls.featured.value));
     formData.append('instagramUrl', this.form.controls.instagramUrl.value.trim());
@@ -212,6 +247,24 @@ export class ProductForm implements OnInit, OnDestroy {
       id: this.isEdit() ? this.productId() : null,
       formData,
     });
+  }
+
+  private loadCategories(): void {
+    this.categoriesLoading.set(true);
+
+    this.categoryService
+      .getCategories()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ categories }) => {
+          this.categoryTree.set(categories);
+          this.categoriesLoading.set(false);
+        },
+        error: () => {
+          this.categoriesLoading.set(false);
+          this.validationError.set(localized('productForm.categoriesLoadError'));
+        },
+      });
   }
 
   private revokePreview(): void {

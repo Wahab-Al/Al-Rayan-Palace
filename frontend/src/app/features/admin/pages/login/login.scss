@@ -76,6 +76,48 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-inline-end: 3rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0.35rem;
+  transform: translateY(-50%);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 2.4rem;
+  min-height: 2.2rem;
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  border-radius: 6px;
+
+  background: transparent;
+  color: var(--color-muted);
+
+  font-size: 1.05rem;
+}
+
+.password-toggle:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
 .error-box {
   margin-bottom: 1rem;
   padding: 0.9rem 1rem;

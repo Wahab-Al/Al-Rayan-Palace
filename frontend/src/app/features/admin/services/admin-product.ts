@@ -5,6 +5,10 @@ import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import type { Product } from '../../../shared/models/product';
 import type { ProductListResponse } from '../../../shared/models/product-list-response';
+import type {
+  BulkAssignCategoryResponse,
+  UnassignedProductListResponse,
+} from '../../../shared/models/category';
 
 export type AdminMediaTypeFilter = 'all' | 'image' | 'video';
 export type AdminFeaturedFilter = 'all' | 'true' | 'false';
@@ -51,6 +55,35 @@ export class AdminProductService {
       params,
       withCredentials: true,
     });
+  }
+
+  getUnassignedProducts(
+    page = 1,
+    limit = 20,
+    search = '',
+  ): Observable<UnassignedProductListResponse> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    const trimmed = search.trim();
+
+    if (trimmed) {
+      params = params.set('search', trimmed);
+    }
+
+    return this.http.get<UnassignedProductListResponse>(`${this.apiUrl}/unassigned`, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  bulkAssignCategory(
+    productIds: string[],
+    categoryId: string,
+  ): Observable<BulkAssignCategoryResponse> {
+    return this.http.patch<BulkAssignCategoryResponse>(
+      `${this.apiUrl}/bulk-assign-category`,
+      { productIds, categoryId },
+      { withCredentials: true },
+    );
   }
 
   getProduct(id: string): Observable<{ item: Product }> {

@@ -1,0 +1,170 @@
+<section
+  class="admin-unassigned"
+  [attr.dir]="language() === 'ar' ? 'rtl' : null"
+>
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">{{ t('common.administration') }}</p>
+      <h1 class="title-one-line">{{ t('common.unassignedProducts') }}</h1>
+      <p class="subtitle">{{ t('unassigned.description', { count: total() }) }}</p>
+    </div>
+
+    <div class="header-actions">
+      <a
+        class="secondary-button"
+        routerLink="/admin/categories"
+      >
+        {{ t('unassigned.manageCategories') }}
+      </a>
+      <a
+        class="secondary-button"
+        routerLink="/admin/products"
+      >
+        {{ t('common.backToProducts') }}
+      </a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="error-box">{{ message(error()) }}</div>
+  }
+
+  @if (notice()) {
+    <div class="success-box">{{ message(notice()) }}</div>
+  }
+
+  <form
+    class="search-form"
+    (submit)="applySearch($event)"
+  >
+    <label for="unassigned-search">{{ t('unassigned.searchLabel') }}</label>
+    <input
+      id="unassigned-search"
+      type="search"
+      maxlength="120"
+      [value]="searchQuery()"
+      (input)="setSearchFromEvent($event)"
+      [attr.placeholder]="t('unassigned.searchPlaceholder')"
+    />
+    <button
+      class="secondary-button"
+      type="submit"
+    >
+      {{ t('common.search') }}
+    </button>
+  </form>
+
+  <div class="assignment-bar">
+    <span>{{ t('unassigned.selected', { count: selectedCount() }) }}</span>
+
+    <label for="target-category">{{ t('common.assignTo') }}</label>
+    <select
+      id="target-category"
+      [value]="targetCategoryId()"
+      (change)="setTargetCategory($event)"
+    >
+      <option value="">{{ t('common.chooseCategory') }}</option>
+      @for (group of categoryGroups(); track group.main.id) {
+        <optgroup [label]="categoryName(group.main.name)">
+          <option [value]="group.main.id">{{ categoryName(group.main.name) }}</option>
+          @for (child of group.children; track child.id) {
+            <option [value]="child.id">{{ categoryName(child.name) }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+
+    <button
+      class="primary-button"
+      type="button"
+      [disabled]="saving() || selectedCount() === 0 || !targetCategoryId()"
+      (click)="assign()"
+    >
+      {{ saving() ? t('unassigned.assigning') : t('unassigned.assignSelected') }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="state">{{ t('unassigned.loading') }}</div>
+  } @else if (products().length === 0) {
+    <div class="state">{{ t('unassigned.empty') }}</div>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th class="check-column">
+              <input
+                type="checkbox"
+                [attr.aria-label]="t('unassigned.selectAll')"
+                [checked]="allOnPageSelected()"
+                (change)="selectAllOnPage()"
+              />
+            </th>
+            <th>{{ t('unassigned.colProduct') }}</th>
+            <th>{{ t('unassigned.colLegacyCategory') }}</th>
+            <th>{{ t('unassigned.colSuggestion') }}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (product of products(); track product.id) {
+            <tr>
+              <td class="check-column">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="t('unassigned.selectProduct', { title: product.title })"
+                  [checked]="selectedIds().includes(product.id)"
+                  (change)="toggleSelection(product.id)"
+                />
+              </td>
+
+              <td>
+                <div class="product-cell">
+                  <div class="thumb">
+                    @if (product.mediaType === 'image') {
+                      <img
+                        [src]="product.mediaUrl"
+                        [alt]="product.title"
+                      />
+                    } @else {
+                      <span aria-hidden="true">▶</span>
+                    }
+                  </div>
+                  <div>
+                    <strong>{{ product.title }}</strong>
+                    <span>
+                      {{ product.mediaType === 'image' ? t('common.image') : t('common.video') }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ categoryName(product.category) }}</td>
+
+              <td>
+                @if (product.suggestedCategory; as suggestion) {
+                  <button
+                    type="button"
+                    class="suggestion"
+                    (click)="useSuggestion(suggestion.id)"
+                  >
+                    {{ t('unassigned.useSuggestion', { name: categoryName(suggestion.name) }) }}
+                  </button>
+                } @else {
+                  <span class="muted">{{ t('unassigned.noSuggestion') }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      (pageChange)="changePage($event)"
+    />
+  }
+</section>

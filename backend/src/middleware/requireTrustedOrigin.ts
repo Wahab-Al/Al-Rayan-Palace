@@ -1,4 +1,3 @@
-
 import type { RequestHandler } from 'express';
 
 import config from '../config/env.js';
@@ -24,11 +23,7 @@ function extractOrigin(value: string | undefined): string | null {
   }
 }
 
-export const requireTrustedOrigin: RequestHandler = (
-  req,
-  res,
-  next,
-) => {
+export const requireTrustedOrigin: RequestHandler = (req, res, next) => {
   const method = req.method.toUpperCase();
 
   // Safe HTTP methods must never modify application state.
@@ -41,8 +36,7 @@ export const requireTrustedOrigin: RequestHandler = (
   const refererHeader = req.get('referer');
 
   // Prefer Origin. Use Referer only when Origin is absent.
-  const sourceHeader =
-    originHeader !== undefined ? originHeader : refererHeader;
+  const sourceHeader = originHeader !== undefined ? originHeader : refererHeader;
 
   const requestOrigin = extractOrigin(sourceHeader);
 

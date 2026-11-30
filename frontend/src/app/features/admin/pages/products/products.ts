@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import type { Product } from '../../../../shared/models/product';
 import { AdminProductsStore } from '../../state/admin-products.store';
+import { LanguageStore } from '../../../../core/state/language.store';
+import { localizedCategoryName } from '../../../../core/i18n/category-taxonomy';
 
 @Component({
   selector: 'app-admin-products',
@@ -27,6 +29,13 @@ export class Products {
   readonly loading = this.productStore.isLoading;
   readonly error = this.productStore.error;
   readonly productToDelete = signal<Product | null>(null);
+
+  private readonly languageStore = inject(LanguageStore);
+
+  readonly t = this.languageStore.t;
+  readonly language = this.languageStore.language;
+
+  readonly categoryName = (name: string): string => localizedCategoryName(name, this.language());
 
   constructor() {
     this.productStore.loadProducts();

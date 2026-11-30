@@ -1,24 +1,13 @@
-
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type {
-  CookieOptions,
-  Request,
-  Response,
-} from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 
 import config from '../config/env.js';
 
-import {
-  ADMIN_COOKIE_NAME,
-} from '../services/auth.service.js';
+import { ADMIN_COOKIE_NAME } from '../services/auth.service.js';
 
-import {
-  createAuthController,
-  type AuthControllerDependencies,
-} from './auth.controller.js';
-
+import { createAuthController, type AuthControllerDependencies } from './auth.controller.js';
 
 function createResponseMock() {
   const state = {
@@ -26,19 +15,19 @@ function createResponseMock() {
     body: undefined as unknown,
 
     cookieCall: undefined as
-    | {
-        name: string;
-        value: string;
-        options: CookieOptions | undefined;
-      }
-    | undefined,
+      | {
+          name: string;
+          value: string;
+          options: CookieOptions | undefined;
+        }
+      | undefined,
 
-      clearCookieCall: undefined as
-    | {
-        name: string;
-        options: CookieOptions | undefined;
-      }
-    | undefined,
+    clearCookieCall: undefined as
+      | {
+          name: string;
+          options: CookieOptions | undefined;
+        }
+      | undefined,
   };
 
   const response = {
@@ -69,9 +58,7 @@ function createResponseMock() {
   };
 }
 
-function createController(
-  overrides: Partial<AuthControllerDependencies> = {},
-) {
+function createController(overrides: Partial<AuthControllerDependencies> = {}) {
   return createAuthController({
     verifyAdminCredentials: async () => true,
     createAdminToken: (username) => `test-token:${username}`,
@@ -83,11 +70,7 @@ test('rejects a missing login body', async () => {
   const controller = createController();
   const { state, response } = createResponseMock();
 
-  await controller.loginAdmin(
-    { body: null } as unknown as Request,
-    response,
-    () => undefined,
-  );
+  await controller.loginAdmin({ body: null } as unknown as Request, response, () => undefined);
 
   assert.equal(state.statusCode, 400);
   assert.deepEqual(state.body, {
@@ -143,9 +126,7 @@ test('rejects invalid credentials', async () => {
 });
 
 test('successfully logs in and sets secure cookie options', async () => {
-  let receivedCredentials:
-    | { username: string; password: string }
-    | undefined;
+  let receivedCredentials: { username: string; password: string } | undefined;
 
   const controller = createController({
     verifyAdminCredentials: async (username, password) => {
@@ -182,10 +163,7 @@ test('successfully logs in and sets secure cookie options', async () => {
   });
 
   assert.equal(state.cookieCall?.name, ADMIN_COOKIE_NAME);
-  assert.equal(
-    state.cookieCall?.value,
-    `test-token:${config.ADMIN_USERNAME}`,
-  );
+  assert.equal(state.cookieCall?.value, `test-token:${config.ADMIN_USERNAME}`);
 
   assert.deepEqual(state.cookieCall?.options, {
     httpOnly: true,
@@ -233,11 +211,7 @@ test('successfully logs out and clears the admin cookie', async () => {
   const controller = createController();
   const { state, response } = createResponseMock();
 
-  await controller.logoutAdmin(
-    {} as Request,
-    response,
-    () => undefined,
-  );
+  await controller.logoutAdmin({} as Request, response, () => undefined);
 
   assert.equal(state.statusCode, 200);
 

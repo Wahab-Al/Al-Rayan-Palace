@@ -40,6 +40,14 @@ describe('ProductCard', () => {
     );
   });
 
+  it('contains no contact buttons and keeps only product-detail links', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('a.whatsapp-button')).toBeNull();
+    expect(compiled.querySelector('a.instagram-button')).toBeNull();
+    expect(compiled.querySelectorAll('a[href="/products/product-1"]')).toHaveLength(3);
+  });
+
   it('autoplays product videos muted so browsers allow playback', () => {
     fixture.componentRef.setInput('product', {
       ...product,

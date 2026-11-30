@@ -1,27 +1,22 @@
 <section class="login-page">
-  <div class="login-card">
+  <div
+    class="login-card"
+    [attr.dir]="language() === 'ar' ? 'rtl' : null"
+  >
     <div class="login-brand">
       <img
         src="/alrayan-logo.png"
-        alt="Al Rayan Palace"
+        [alt]="t('brand.name')"
       />
-
-      <!-- <span>
-        Al Rayan Palace
-      </span> -->
     </div>
 
-    <p class="eyebrow">ADMIN</p>
+    <p class="eyebrow">{{ t('login.eyebrow') }}</p>
 
-    <h1>Welcome back</h1>
-
-    <!-- <p class="subtitle">
-      Sign in to manage your catalog.
-    </p> -->
+    <h1 class="title-one-line">{{ t('login.title') }}</h1>
 
     @if (error()) {
       <div class="error-box">
-        {{ error() }}
+        {{ t(error()!.key, error()!.params) }}
       </div>
     }
 
@@ -31,27 +26,39 @@
       novalidate
     >
       <div class="field">
-        <label for="username"> Username </label>
+        <label for="username"> {{ t('login.username') }} </label>
 
         <input
           id="username"
           type="text"
           formControlName="username"
           autocomplete="username"
-          placeholder="Enter your username"
+          [attr.placeholder]="t('login.usernamePlaceholder')"
         />
       </div>
 
       <div class="field">
-        <label for="password"> Password </label>
+        <label for="password"> {{ t('login.password') }} </label>
 
-        <input
-          id="password"
-          type="password"
-          formControlName="password"
-          autocomplete="current-password"
-          placeholder="Enter your password"
-        />
+        <div class="password-field">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [attr.placeholder]="t('login.passwordPlaceholder')"
+          />
+
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-label]="showPassword() ? t('login.hidePassword') : t('login.showPassword')"
+            [attr.aria-pressed]="showPassword()"
+            (click)="togglePasswordVisibility()"
+          >
+            <span aria-hidden="true">{{ showPassword() ? '🙈' : '👁' }}</span>
+          </button>
+        </div>
       </div>
 
       <button
@@ -59,9 +66,9 @@
         [disabled]="loading()"
       >
         @if (loading()) {
-          Signing in...
+          {{ t('login.signingIn') }}
         } @else {
-          Sign in
+          {{ t('login.signIn') }}
         }
       </button>
     </form>
@@ -71,7 +78,7 @@
       class="back-home"
       (click)="goHome()"
     >
-      ← Back to store
+      {{ t('login.backToStore') }}
     </button>
   </div>
 </section>

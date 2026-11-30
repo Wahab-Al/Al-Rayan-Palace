@@ -40,7 +40,7 @@ describe('AuthStore', () => {
       .flush({ message: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(store.loginStatus()).toBe('error');
-    expect(store.loginError()).toBe('Invalid credentials');
+    expect(store.loginError()?.key).toBe('api.unauthorized');
     expect(store.isAuthenticated()).toBe(false);
   });
 

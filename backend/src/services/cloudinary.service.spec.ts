@@ -1,14 +1,10 @@
-
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 
 import type { getCloudinary } from '../config/cloudinary.js';
 
-import {
-  createCloudinaryMediaService,
-  type CloudinaryResourceType,
-} from './cloudinary.service.js';
+import { createCloudinaryMediaService, type CloudinaryResourceType } from './cloudinary.service.js';
 
 type CloudinaryClient = ReturnType<typeof getCloudinary>;
 
@@ -22,15 +18,9 @@ interface DestroyOptions {
   invalidate: true;
 }
 
-type UploadCallback = (
-  error: Error | undefined,
-  result?: unknown,
-) => void;
+type UploadCallback = (error: Error | undefined, result?: unknown) => void;
 
-type DestroyCallback = (
-  error: Error | undefined,
-  result?: unknown,
-) => void;
+type DestroyCallback = (error: Error | undefined, result?: unknown) => void;
 
 interface FakeCloudinaryOptions {
   uploadResponse?: unknown;
@@ -56,26 +46,17 @@ function createFakeCloudinary(options: FakeCloudinaryOptions = {}) {
     resource_type: 'image',
   };
 
-  const uploadResponse = Object.prototype.hasOwnProperty.call(
-    options,
-    'uploadResponse',
-  )
+  const uploadResponse = Object.prototype.hasOwnProperty.call(options, 'uploadResponse')
     ? options.uploadResponse
     : defaultUploadResponse;
 
-  const destroyResponse = Object.prototype.hasOwnProperty.call(
-    options,
-    'destroyResponse',
-  )
+  const destroyResponse = Object.prototype.hasOwnProperty.call(options, 'destroyResponse')
     ? options.destroyResponse
     : { result: 'ok' };
 
   const fakeClient = {
     uploader: {
-      upload_stream(
-        uploadOptions: UploadOptions,
-        callback: UploadCallback,
-      ) {
+      upload_stream(uploadOptions: UploadOptions, callback: UploadCallback) {
         calls.uploadOptions = uploadOptions;
 
         const uploadStream = new PassThrough();
@@ -102,11 +83,7 @@ function createFakeCloudinary(options: FakeCloudinaryOptions = {}) {
         return uploadStream;
       },
 
-      destroy(
-        publicId: string,
-        destroyOptions: DestroyOptions,
-        callback: DestroyCallback,
-      ) {
+      destroy(publicId: string, destroyOptions: DestroyOptions, callback: DestroyCallback) {
         calls.destroyCall = {
           publicId,
           options: destroyOptions,
@@ -138,8 +115,7 @@ test('uploads an image and validates the returned Cloudinary metadata', async ()
 
   assert.deepEqual(result, {
     publicId: 'products/test-media',
-    secureUrl:
-      'https://res.cloudinary.com/test/image/upload/test-media.jpg',
+    secureUrl: 'https://res.cloudinary.com/test/image/upload/test-media.jpg',
     resourceType: 'image',
   });
 
@@ -164,10 +140,7 @@ test('uploads a video using the video resource type', async () => {
 
   const service = createCloudinaryMediaService(() => client);
 
-  const result = await service.uploadMedia(
-    Buffer.from('test-video-content'),
-    'video',
-  );
+  const result = await service.uploadMedia(Buffer.from('test-video-content'), 'video');
 
   assert.equal(result.resourceType, 'video');
   assert.equal(result.publicId, 'products/test-video');
@@ -188,10 +161,7 @@ test('rejects an empty buffer before requesting Cloudinary', async () => {
     return client;
   });
 
-  await assert.rejects(
-    service.uploadMedia(Buffer.alloc(0), 'image'),
-    /non-empty media buffer/i,
-  );
+  await assert.rejects(service.uploadMedia(Buffer.alloc(0), 'image'), /non-empty media buffer/i);
 
   assert.equal(clientRequested, false);
 });
@@ -262,10 +232,7 @@ test('rejects an insecure delivery URL', async () => {
 
   const service = createCloudinaryMediaService(() => client);
 
-  await assert.rejects(
-    service.uploadMedia(Buffer.from('media'), 'image'),
-    /insecure delivery URL/,
-  );
+  await assert.rejects(service.uploadMedia(Buffer.from('media'), 'image'), /insecure delivery URL/);
 });
 
 test('rejects a resource type different from the requested type', async () => {
@@ -314,9 +281,7 @@ test('treats an already missing asset as successful idempotent cleanup', async (
 
   const service = createCloudinaryMediaService(() => client);
 
-  await assert.doesNotReject(
-    service.deleteMedia('products/already-deleted', 'image'),
-  );
+  await assert.doesNotReject(service.deleteMedia('products/already-deleted', 'image'));
 });
 
 test('rejects unexpected Cloudinary deletion results', async () => {
@@ -370,10 +335,7 @@ test('rejects an empty public ID before requesting Cloudinary', async () => {
     return client;
   });
 
-  await assert.rejects(
-    service.deleteMedia('   ', 'image'),
-    /public ID is required/i,
-  );
+  await assert.rejects(service.deleteMedia('   ', 'image'), /public ID is required/i);
 
   assert.equal(clientRequested, false);
 });

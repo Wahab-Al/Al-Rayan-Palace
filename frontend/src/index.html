@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Apply the persisted UI language before Angular hydrates (SSR-safe).
+      (function () {
+        try {
+          var saved = localStorage.getItem('alrayan-language');
+          if (saved === 'ar' || saved === 'en') {
+            document.documentElement.setAttribute('lang', saved);
+            document.documentElement.setAttribute('dir', 'ltr');
+          }
+        } catch (error) {}
+      })();
+    </script>
     <meta charset="utf-8" />
     <title>Al Rayan Palace</title>
     <meta

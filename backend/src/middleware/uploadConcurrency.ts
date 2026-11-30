@@ -1,19 +1,13 @@
-
 import type { RequestHandler } from 'express';
 
 import config from '../config/env.js';
 import { registerUploadLease, releaseUploadLease } from '../utils/uploadLease.js';
 
-const CAPACITY_ERROR_MESSAGE =
-  'Upload capacity is temporarily unavailable. Please retry shortly.';
+const CAPACITY_ERROR_MESSAGE = 'Upload capacity is temporarily unavailable. Please retry shortly.';
 
-export function createUploadConcurrencyLimiter(
-  maxConcurrent: number,
-): RequestHandler {
+export function createUploadConcurrencyLimiter(maxConcurrent: number): RequestHandler {
   if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1) {
-    throw new RangeError(
-      'Upload concurrency must be a positive integer',
-    );
+    throw new RangeError('Upload concurrency must be a positive integer');
   }
 
   let activeUploads = 0;
@@ -46,6 +40,4 @@ export function createUploadConcurrencyLimiter(
   };
 }
 
-export const uploadConcurrency = createUploadConcurrencyLimiter(
-  config.UPLOAD_MAX_CONCURRENT,
-);
+export const uploadConcurrency = createUploadConcurrencyLimiter(config.UPLOAD_MAX_CONCURRENT);

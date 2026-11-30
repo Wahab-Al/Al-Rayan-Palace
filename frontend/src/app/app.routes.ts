@@ -9,6 +9,23 @@ export const routes: Routes = [
   },
 
   {
+    path: 'categories/:parentSlug/:childSlug',
+    loadComponent: () =>
+      import('./features/catalog/pages/category/category').then((m) => m.CategoryPage),
+  },
+  {
+    path: 'categories/:slug',
+    loadComponent: () =>
+      import('./features/catalog/pages/category/category').then((m) => m.CategoryPage),
+  },
+
+  {
+    path: 'unclassified',
+    loadComponent: () =>
+      import('./features/catalog/pages/unclassified/unclassified').then((m) => m.UnclassifiedPage),
+  },
+
+  {
     path: 'products/:id',
     loadComponent: () =>
       import('./features/catalog/pages/product-details/product-details').then(
@@ -43,9 +60,25 @@ export const routes: Routes = [
   },
 
   {
+    path: 'admin/products/unassigned',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/pages/unassigned-products/unassigned-products').then(
+        (m) => m.UnassignedProducts,
+      ),
+  },
+
+  {
     path: 'admin/products',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/pages/products/products').then((m) => m.Products),
+  },
+
+  {
+    path: 'admin/categories',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/pages/categories/categories').then((m) => m.Categories),
   },
 
   {

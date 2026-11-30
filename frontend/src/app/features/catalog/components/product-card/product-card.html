@@ -2,7 +2,7 @@
   <a
     class="media-link"
     [routerLink]="['/products', product().id]"
-    [attr.aria-label]="'View ' + product().title"
+    [attr.aria-label]="t('product.viewAria', { title: product().title })"
   >
     <div class="product-media">
       @if (product().mediaType === 'image') {
@@ -25,14 +25,22 @@
       }
 
       @if (product().featured) {
-        <span class="featured-badge"> Featured </span>
+        <span
+          class="featured-badge"
+          [attr.dir]="language() === 'ar' ? 'rtl' : null"
+        >
+          {{ t('product.featured') }}
+        </span>
       }
     </div>
   </a>
 
-  <div class="product-content">
+  <div
+    class="product-content"
+    [attr.dir]="language() === 'ar' ? 'rtl' : null"
+  >
     <span class="category">
-      {{ product().category }}
+      {{ categoryName(product().category) }}
     </span>
 
     <h3>
@@ -51,7 +59,7 @@
       class="details-link"
       [routerLink]="['/products', product().id]"
     >
-      View Product
+      {{ t('product.viewProduct') }}
     </a>
   </div>
 </article>

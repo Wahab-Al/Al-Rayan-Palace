@@ -1,4 +1,3 @@
-
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 
@@ -19,14 +18,8 @@ export interface AdminTokenPayload {
  * Always performs the password comparison before checking
  * the username to reduce username-based timing differences.
  */
-export async function verifyAdminCredentials(
-  username: string,
-  password: string,
-): Promise<boolean> {
-  const passwordMatches = await bcrypt.compare(
-    password,
-    config.ADMIN_PASSWORD_HASH,
-  );
+export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
+  const passwordMatches = await bcrypt.compare(password, config.ADMIN_PASSWORD_HASH);
 
   return username === config.ADMIN_USERNAME && passwordMatches;
 }
@@ -85,17 +78,11 @@ export function verifyAdminToken(token: string): AdminTokenPayload {
     throw new Error('Required JWT time claims are missing or invalid');
   }
 
-  if (
-    decoded.exp <= decoded.iat ||
-    decoded.exp - decoded.iat > config.JWT_EXPIRE_SECONDS
-  ) {
+  if (decoded.exp <= decoded.iat || decoded.exp - decoded.iat > config.JWT_EXPIRE_SECONDS) {
     throw new Error('Invalid token lifetime');
   }
 
-  if (
-    decoded.iss !== config.JWT_ISSUER ||
-    decoded.aud !== config.JWT_AUDIENCE
-  ) {
+  if (decoded.iss !== config.JWT_ISSUER || decoded.aud !== config.JWT_AUDIENCE) {
     throw new Error('Invalid token issuer or audience');
   }
 

@@ -1,4 +1,3 @@
-
 import type { Request } from 'express';
 
 const uploadLeases = new WeakMap<Request, () => void>();
@@ -6,10 +5,7 @@ const uploadLeases = new WeakMap<Request, () => void>();
 /**
  * Registers the release operation for one upload request.
  */
-export function registerUploadLease(
-  req: Request,
-  release: () => void,
-): void {
+export function registerUploadLease(req: Request, release: () => void): void {
   uploadLeases.set(req, release);
 }
 

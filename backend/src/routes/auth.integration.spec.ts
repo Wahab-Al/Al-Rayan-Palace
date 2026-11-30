@@ -1,4 +1,3 @@
-
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
@@ -14,10 +13,7 @@ import { createAuthController } from '../controller/auth.controller.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { requireTrustedOrigin } from '../middleware/requireTrustedOrigin.js';
 
-import {
-  ADMIN_COOKIE_NAME,
-  createAdminToken,
-} from '../services/auth.service.js';
+import { ADMIN_COOKIE_NAME, createAdminToken } from '../services/auth.service.js';
 
 import { createAuthRouter } from './auth.js';
 
@@ -30,10 +26,7 @@ test('integrates login, JWT authentication, trusted origin and logout over HTTP'
     verifyAdminCredentials: async (username, password) => {
       credentialChecks++;
 
-      return (
-        username === config.ADMIN_USERNAME &&
-        password === 'integration-test-password'
-      );
+      return username === config.ADMIN_USERNAME && password === 'integration-test-password';
     },
     createAdminToken,
   });
@@ -132,7 +125,7 @@ test('integrates login, JWT authentication, trusted origin and logout over HTTP'
     assert.equal(loginResponse.status, 200);
     assert.equal(credentialChecks, 2);
 
-    const loginBody = await loginResponse.json() as {
+    const loginBody = (await loginResponse.json()) as {
       user: {
         username: string;
         role: string;
@@ -153,13 +146,9 @@ test('integrates login, JWT authentication, trusted origin and logout over HTTP'
     assert.match(loginSetCookie, /HttpOnly/i);
     assert.match(loginSetCookie, /Path=\//i);
 
-    const expectedSameSite =
-      config.NODE_ENV === 'production' ? 'None' : 'Lax';
+    const expectedSameSite = config.NODE_ENV === 'production' ? 'None' : 'Lax';
 
-    assert.match(
-      loginSetCookie,
-      new RegExp(`SameSite=${expectedSameSite}`, 'i'),
-    );
+    assert.match(loginSetCookie, new RegExp(`SameSite=${expectedSameSite}`, 'i'));
 
     if (config.NODE_ENV === 'production') {
       assert.match(loginSetCookie, /Secure/i);
@@ -178,7 +167,7 @@ test('integrates login, JWT authentication, trusted origin and logout over HTTP'
 
     assert.equal(meResponse.status, 200);
 
-    const meBody = await meResponse.json() as {
+    const meBody = (await meResponse.json()) as {
       authenticated: boolean;
       admin: {
         sub: string;
@@ -228,22 +217,17 @@ test('integrates login, JWT authentication, trusted origin and logout over HTTP'
     assert.match(logoutSetCookie, /Expires=/i);
 
     // 7. Without the cookie, authentication must fail.
-    const unauthenticatedResponse = await fetch(
-      `${baseUrl}/api/auth/me`,
-    );
+    const unauthenticatedResponse = await fetch(`${baseUrl}/api/auth/me`);
 
     assert.equal(unauthenticatedResponse.status, 401);
 
     // 8. Document stateless JWT behavior:
     // clearing the browser cookie does not revoke a copied JWT.
-    const copiedTokenResponse = await fetch(
-      `${baseUrl}/api/auth/me`,
-      {
-        headers: {
-          cookie: cookiePair,
-        },
+    const copiedTokenResponse = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: {
+        cookie: cookiePair,
       },
-    );
+    });
 
     assert.equal(copiedTokenResponse.status, 200);
   } finally {

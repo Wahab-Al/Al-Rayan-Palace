@@ -13,6 +13,8 @@ import Product from './models/product.js';
 import authRouter from './routes/auth.js';
 import productsRouter from './routes/products.js';
 import adminProductsRouter from './routes/admin-products.js';
+import categoriesRouter from './routes/categories.js';
+import adminCategoriesRouter from './routes/admin-categories.js';
 
 import { requireAdmin } from './middleware/requireAdmin.js';
 import { requireTrustedOrigin } from './middleware/requireTrustedOrigin.js';
@@ -95,21 +97,26 @@ app.use('/api/products', publicApiLimiter, productsRouter);
 
 app.use('/api/admin/products', adminProductsRouter);
 
+app.use('/api/categories', categoriesRouter);
+
+app.use('/api/admin/categories', adminCategoriesRouter);
+
 app.use(
-  (
-    error: unknown,
-    req: express.Request,
-    res: express.Response,
-    _next: express.NextFunction,
-  ) => {
+  (error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
     releaseUploadLease(req);
 
     if (error instanceof multer.MulterError) {
+      const isCategoryImage = req.baseUrl.includes('/admin/categories');
+
       res.status(400).json({
         message:
           error.code === 'LIMIT_FILE_SIZE'
-            ? 'Each media file must be 25MB or smaller'
-            : 'Upload up to 3 images or a single video',
+            ? isCategoryImage
+              ? 'Category image must be 5MB or smaller'
+              : 'Each media file must be 25MB or smaller'
+            : isCategoryImage
+              ? 'Upload a single category image'
+              : 'Upload up to 3 images or a single video',
       });
       return;
     }

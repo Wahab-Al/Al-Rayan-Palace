@@ -1,10 +1,6 @@
-
 import { Router, type RequestHandler } from 'express';
 
-import {
-  loginAdmin,
-  logoutAdmin,
-} from '../controller/auth.controller.js';
+import { loginAdmin, logoutAdmin } from '../controller/auth.controller.js';
 
 export interface AuthRouteHandlers {
   loginAdmin: RequestHandler;

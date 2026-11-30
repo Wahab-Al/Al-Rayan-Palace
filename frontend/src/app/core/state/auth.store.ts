@@ -3,14 +3,15 @@ import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { EMPTY, Observable, catchError, exhaustMap, map, of, pipe, tap } from 'rxjs';
 
-import { getApiErrorMessage } from '../errors/api-error-message';
+import { apiErrorMessage } from '../errors/api-error-message';
+import type { LocalizedMessage } from '../i18n/translations';
 import { AuthService, type AuthUser } from '../services/auth';
 
 interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
   loginStatus: 'idle' | 'pending' | 'success' | 'error';
-  loginError: string | null;
+  loginError: LocalizedMessage | null;
 }
 
 interface Credentials {
@@ -39,12 +40,13 @@ export const AuthStore = signalStore(
                 user,
                 isAuthenticated: true,
                 loginStatus: 'success',
+                loginError: null,
               }),
             ),
             catchError((error: unknown) => {
               patchState(store, {
                 loginStatus: 'error',
-                loginError: getApiErrorMessage(error, 'Invalid username or password.'),
+                loginError: apiErrorMessage(error, 'auth.invalidCredentials'),
               });
               return EMPTY;
             }),

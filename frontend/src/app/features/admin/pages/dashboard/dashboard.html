@@ -1,13 +1,16 @@
-<section class="dashboard">
+<section
+  class="dashboard"
+  [attr.dir]="language() === 'ar' ? 'rtl' : null"
+>
   <div class="dashboard-header">
     <div>
-      <p class="eyebrow">Administration</p>
+      <p class="eyebrow">{{ t('dashboard.eyebrow') }}</p>
 
-      <h1>Dashboard</h1>
+      <h1 class="title-one-line">{{ t('dashboard.title') }}</h1>
 
       @if (user(); as currentUser) {
         <p class="welcome">
-          Welcome,
+          {{ t('dashboard.welcome') }}
           <strong>
             {{ currentUser.username }}
           </strong>
@@ -21,11 +24,11 @@
       class="dashboard-card"
       routerLink="/admin/products"
     >
-      <span class="card-label"> Catalog </span>
+      <span class="card-label"> {{ t('dashboard.catalog') }} </span>
 
-      <h2>Manage Products</h2>
+      <h2 class="title-one-line">{{ t('dashboard.manageProducts') }}</h2>
 
-      <p>Add, edit and delete furniture products.</p>
+      <p>{{ t('dashboard.manageProductsDescription') }}</p>
     </a>
   </div>
 </section>

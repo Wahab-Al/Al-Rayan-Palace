@@ -3,7 +3,8 @@ import { signalStore, withComputed, withMethods, withState, patchState } from '@
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { EMPTY, catchError, finalize, pipe, switchMap, tap } from 'rxjs';
 
-import { getApiErrorMessage } from '../../../core/errors/api-error-message';
+import { apiErrorMessage } from '../../../core/errors/api-error-message';
+import type { LocalizedMessage } from '../../../core/i18n/translations';
 import { ProductService } from '../services/product';
 import type { AllPreview, CategoryPreview } from '../../../shared/models/product-list-response';
 import type { Product } from '../../../shared/models/product';
@@ -22,9 +23,9 @@ interface CatalogState {
   currentPage: number;
   totalPages: number;
   isLoading: boolean;
-  loadError: string | null;
+  loadError: LocalizedMessage | null;
   isFeaturedLoading: boolean;
-  featuredError: string | null;
+  featuredError: LocalizedMessage | null;
 }
 
 const initialState: CatalogState = {
@@ -69,7 +70,7 @@ export const CatalogStore = signalStore(
             ),
             catchError((error: unknown) => {
               patchState(store, {
-                loadError: getApiErrorMessage(error, 'Unable to load products. Please try again.'),
+                loadError: apiErrorMessage(error, 'catalog.loadError'),
               });
               return EMPTY;
             }),
@@ -88,7 +89,7 @@ export const CatalogStore = signalStore(
             tap((response) => patchState(store, { featuredProducts: response.items })),
             catchError((error: unknown) => {
               patchState(store, {
-                featuredError: getApiErrorMessage(error, 'Unable to load featured products.'),
+                featuredError: apiErrorMessage(error, 'catalog.featuredError'),
               });
               return EMPTY;
             }),

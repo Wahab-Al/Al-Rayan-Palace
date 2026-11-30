@@ -14,7 +14,8 @@ import {
   timer,
 } from 'rxjs';
 
-import { getApiErrorMessage } from '../../../core/errors/api-error-message';
+import { apiErrorMessage } from '../../../core/errors/api-error-message';
+import type { LocalizedMessage } from '../../../core/i18n/translations';
 import { AdminProductService } from '../services/admin-product';
 import type { Product } from '../../../shared/models/product';
 import type { AdminFeaturedFilter, AdminMediaTypeFilter } from '../services/admin-product';
@@ -33,7 +34,7 @@ interface AdminProductsState {
   isSaving: boolean;
   isDeleting: boolean;
   saveStatus: 'idle' | 'success' | 'error';
-  error: string | null;
+  error: LocalizedMessage | null;
 }
 
 const initialState: AdminProductsState = {
@@ -85,7 +86,7 @@ export const AdminProductsStore = signalStore(
               ),
               catchError((error: unknown) => {
                 patchState(store, {
-                  error: getApiErrorMessage(error, 'Failed to load products.'),
+                  error: apiErrorMessage(error, 'adminError.loadProducts'),
                 });
                 return EMPTY;
               }),
@@ -102,7 +103,7 @@ export const AdminProductsStore = signalStore(
             tap((response) => patchState(store, { categories: response.categories })),
             catchError((error: unknown) => {
               patchState(store, {
-                error: getApiErrorMessage(error, 'Failed to load product categories.'),
+                error: apiErrorMessage(error, 'adminError.loadProductCategories'),
               });
               return EMPTY;
             }),
@@ -119,7 +120,7 @@ export const AdminProductsStore = signalStore(
             tap(({ item }) => patchState(store, { currentProduct: item })),
             catchError((error: unknown) => {
               patchState(store, {
-                error: getApiErrorMessage(error, 'Failed to load product.'),
+                error: apiErrorMessage(error, 'adminError.loadProduct'),
               });
               return EMPTY;
             }),
@@ -142,7 +143,7 @@ export const AdminProductsStore = signalStore(
             catchError((error: unknown) => {
               patchState(store, {
                 saveStatus: 'error',
-                error: getApiErrorMessage(error, 'Failed to save product.'),
+                error: apiErrorMessage(error, 'adminError.saveProduct'),
               });
               return EMPTY;
             }),
@@ -165,7 +166,7 @@ export const AdminProductsStore = signalStore(
             }),
             catchError((error: unknown) => {
               patchState(store, {
-                error: getApiErrorMessage(error, 'Failed to delete product.'),
+                error: apiErrorMessage(error, 'adminError.deleteProduct'),
               });
               return EMPTY;
             }),

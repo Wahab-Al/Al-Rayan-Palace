@@ -26,20 +26,13 @@ export async function isValidUploadedMedia(
       return false;
     }
 
-    return (
-      allowedMimeTypes.has(detected.mime) &&
-      detected.mime === file.mimetype
-    );
+    return allowedMimeTypes.has(detected.mime) && detected.mime === file.mimetype;
   } catch {
     return false;
   }
 }
 
-export const validateUploadedMedia: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const validateUploadedMedia: RequestHandler = async (req, res, next) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
 
   for (const file of files) {

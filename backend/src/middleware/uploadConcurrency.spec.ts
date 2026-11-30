@@ -1,17 +1,12 @@
-
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 
 import type { Request, Response } from 'express';
 
-import {
-  createUploadConcurrencyLimiter,
-} from './uploadConcurrency.js';
+import { createUploadConcurrencyLimiter } from './uploadConcurrency.js';
 
-import {
-  releaseUploadLease,
-} from '../utils/uploadLease.js';
+import { releaseUploadLease } from '../utils/uploadLease.js';
 
 class MockResponse extends EventEmitter {
   statusCode = 200;
@@ -45,23 +40,16 @@ function invokeLimiter(
 ): boolean {
   let nextCalled = false;
 
-  limiter(
-    request,
-    response as unknown as Response,
-    () => {
-      nextCalled = true;
-    },
-  );
+  limiter(request, response as unknown as Response, () => {
+    nextCalled = true;
+  });
 
   return nextCalled;
 }
 
 test('rejects invalid concurrency limits', () => {
   for (const invalidLimit of [0, -1, 1.5, Number.NaN]) {
-    assert.throws(
-      () => createUploadConcurrencyLimiter(invalidLimit),
-      RangeError,
-    );
+    assert.throws(() => createUploadConcurrencyLimiter(invalidLimit), RangeError);
   }
 });
 
@@ -74,26 +62,16 @@ test('accepts one upload and rejects another when capacity is full', () => {
   const secondRequest = createRequest();
   const secondResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, firstRequest, firstResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, firstRequest, firstResponse), true);
 
-  assert.equal(
-    invokeLimiter(limiter, secondRequest, secondResponse),
-    false,
-  );
+  assert.equal(invokeLimiter(limiter, secondRequest, secondResponse), false);
 
   assert.equal(secondResponse.statusCode, 503);
 
-  assert.equal(
-    secondResponse.headers['retry-after'],
-    '1',
-  );
+  assert.equal(secondResponse.headers['retry-after'], '1');
 
   assert.deepEqual(secondResponse.body, {
-    message:
-      'Upload capacity is temporarily unavailable. Please retry shortly.',
+    message: 'Upload capacity is temporarily unavailable. Please retry shortly.',
   });
 
   releaseUploadLease(firstRequest);
@@ -105,10 +83,7 @@ test('does not release capacity on premature response close', () => {
   const firstRequest = createRequest();
   const firstResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, firstRequest, firstResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, firstRequest, firstResponse), true);
 
   // Simulate a client disconnect while application work is still running.
   firstResponse.emit('close');
@@ -116,10 +91,7 @@ test('does not release capacity on premature response close', () => {
   const secondRequest = createRequest();
   const secondResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, secondRequest, secondResponse),
-    false,
-  );
+  assert.equal(invokeLimiter(limiter, secondRequest, secondResponse), false);
 
   assert.equal(secondResponse.statusCode, 503);
 
@@ -129,10 +101,7 @@ test('does not release capacity on premature response close', () => {
   const thirdRequest = createRequest();
   const thirdResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, thirdRequest, thirdResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, thirdRequest, thirdResponse), true);
 
   thirdResponse.emit('finish');
 });
@@ -143,10 +112,7 @@ test('releases capacity after application processing settles', async () => {
   const firstRequest = createRequest();
   const firstResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, firstRequest, firstResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, firstRequest, firstResponse), true);
 
   let completeProcessing!: () => void;
 
@@ -160,10 +126,7 @@ test('releases capacity after application processing settles', async () => {
   const secondRequest = createRequest();
   const secondResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, secondRequest, secondResponse),
-    false,
-  );
+  assert.equal(invokeLimiter(limiter, secondRequest, secondResponse), false);
 
   // Simulate the controller's finally block.
   completeProcessing();
@@ -174,10 +137,7 @@ test('releases capacity after application processing settles', async () => {
   const thirdRequest = createRequest();
   const thirdResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, thirdRequest, thirdResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, thirdRequest, thirdResponse), true);
 
   thirdResponse.emit('finish');
 });
@@ -188,20 +148,14 @@ test('releases capacity when a normal response finishes', () => {
   const firstRequest = createRequest();
   const firstResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, firstRequest, firstResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, firstRequest, firstResponse), true);
 
   firstResponse.emit('finish');
 
   const secondRequest = createRequest();
   const secondResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, secondRequest, secondResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, secondRequest, secondResponse), true);
 
   secondResponse.emit('finish');
 });
@@ -212,10 +166,7 @@ test('does not release another request slot when release is called twice', () =>
   const firstRequest = createRequest();
   const firstResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, firstRequest, firstResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, firstRequest, firstResponse), true);
 
   releaseUploadLease(firstRequest);
 
@@ -223,10 +174,7 @@ test('does not release another request slot when release is called twice', () =>
   const secondRequest = createRequest();
   const secondResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, secondRequest, secondResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, secondRequest, secondResponse), true);
 
   // A delayed finish event from the first response must do nothing.
   firstResponse.emit('finish');
@@ -234,10 +182,7 @@ test('does not release another request slot when release is called twice', () =>
   const thirdRequest = createRequest();
   const thirdResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, thirdRequest, thirdResponse),
-    false,
-  );
+  assert.equal(invokeLimiter(limiter, thirdRequest, thirdResponse), false);
 
   assert.equal(thirdResponse.statusCode, 503);
 
@@ -246,10 +191,7 @@ test('does not release another request slot when release is called twice', () =>
   const fourthRequest = createRequest();
   const fourthResponse = new MockResponse();
 
-  assert.equal(
-    invokeLimiter(limiter, fourthRequest, fourthResponse),
-    true,
-  );
+  assert.equal(invokeLimiter(limiter, fourthRequest, fourthResponse), true);
 
   fourthResponse.emit('finish');
 });

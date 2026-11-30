@@ -3,14 +3,15 @@ import { signalStore, withComputed, withMethods, withState, patchState } from '@
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { EMPTY, catchError, finalize, pipe, switchMap, tap } from 'rxjs';
 
-import { getApiErrorMessage } from '../../../core/errors/api-error-message';
+import { apiErrorMessage } from '../../../core/errors/api-error-message';
+import { localized, type LocalizedMessage } from '../../../core/i18n/translations';
 import { ProductService } from '../services/product';
 import type { Product } from '../../../shared/models/product';
 
 interface ProductDetailState {
   product: Product | null;
   isLoading: boolean;
-  error: string | null;
+  error: LocalizedMessage | null;
   activeImageIndex: number;
 }
 
@@ -47,7 +48,7 @@ export const ProductDetailStore = signalStore(
             }),
             catchError((error: unknown) => {
               patchState(store, {
-                error: getApiErrorMessage(error, 'Product not found'),
+                error: apiErrorMessage(error, 'productDetail.notFound'),
               });
               return EMPTY;
             }),
@@ -63,7 +64,11 @@ export const ProductDetailStore = signalStore(
       }
     },
     setNotFound(): void {
-      patchState(store, { product: null, isLoading: false, error: 'Product not found' });
+      patchState(store, {
+        product: null,
+        isLoading: false,
+        error: localized('productDetail.notFound'),
+      });
     },
   })),
 );

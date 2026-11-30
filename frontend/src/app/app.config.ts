@@ -8,12 +8,18 @@ import { provideClientHydration } from '@angular/platform-browser';
 
 import { routes } from './app.routes';
 import { AuthStore } from './core/state/auth.store';
+import { LanguageStore } from './core/state/language.store';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
     provideHttpClient(),
     provideClientHydration(),
+
+    // Restore the persisted UI language before the first render / hydration.
+    provideAppInitializer(() => {
+      inject(LanguageStore).initialize();
+    }),
 
     provideAppInitializer(() => {
       if (!isPlatformBrowser(inject(PLATFORM_ID))) {

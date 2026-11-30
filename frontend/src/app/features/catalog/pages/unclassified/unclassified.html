@@ -1,0 +1,42 @@
+<section class="unclassified-page">
+  <div class="container">
+    <nav
+      class="breadcrumb"
+      [attr.aria-label]="t('unclassified.breadcrumbAria')"
+    >
+      <a routerLink="/">{{ t('unclassified.home') }}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ t('unclassified.current') }}</span>
+    </nav>
+
+    <header
+      class="page-header"
+      [attr.dir]="language() === 'ar' ? 'rtl' : null"
+    >
+      <p class="eyebrow">{{ t('unclassified.eyebrow') }}</p>
+      <h1 class="title-one-line">{{ t('unclassified.title') }}</h1>
+      <p>{{ t('unclassified.description') }}</p>
+      <p class="count">{{ t('unclassified.count', { count: total() }) }}</p>
+    </header>
+
+    @if (loading()) {
+      <div class="state">{{ t('unclassified.loading') }}</div>
+    } @else if (error()) {
+      <div class="error-box">{{ error() ? t(error()!.key, error()!.params) : '' }}</div>
+    } @else {
+      <div class="products-grid">
+        @for (product of products(); track product.id) {
+          <app-product-card [product]="product" />
+        } @empty {
+          <p class="empty-state">{{ t('unclassified.empty') }}</p>
+        }
+      </div>
+
+      <app-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </div>
+</section>

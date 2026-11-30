@@ -1,52 +1,171 @@
 <app-hero />
+
 <section class="featured-section">
   <div class="container">
-    <div class="section-heading">
-      <p class="eyebrow">CURATED FOR YOU</p>
+    <div
+      class="section-heading"
+      [attr.dir]="language() === 'ar' ? 'rtl' : null"
+    >
+      <p class="eyebrow">{{ t('home.eyebrow') }}</p>
 
-      <h2>Featured Products</h2>
+      <h2
+        class="title-one-line"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        {{ t('home.featuredHeading') }}
+      </h2>
     </div>
 
     <div class="featured-grid">
       @for (product of featuredProducts(); track product.id) {
         <app-product-card [product]="product" />
+      } @empty {
+        <p class="empty-state">{{ t('home.featuredEmpty') }}</p>
       }
     </div>
   </div>
 </section>
-<app-category-filter
+
+<app-category-gallery
   [categories]="categories()"
-  [allPreview]="allPreview()"
-  [selectedCategory]="selectedCategory()"
-  (categoryChange)="onCategoryChange($event)"
+  [loading]="categoriesLoading()"
+  [error]="categoriesError()"
 />
 
-<section class="products-section">
-  <div class="container">
-    <h2>Our Products</h2>
+<div class="contact-location-section">
+  <div class="container contact-location-layout">
+    <section
+      class="contact-panel"
+      aria-labelledby="contact-heading"
+    >
+      <div
+        class="panel-content"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        <p class="eyebrow">{{ t('contact.eyebrow') }}</p>
 
-    @if (loading()) {
-      <p>Loading products...</p>
-    }
+        <h2
+          id="contact-heading"
+          class="title-one-line"
+        >
+          {{ t('contact.title') }}
+        </h2>
 
-    @if (error()) {
-      <p>{{ error() }}</p>
-    }
+        <h3 class="title-one-line">{{ t('contact.contactInformation') }}</h3>
 
-    @if (!loading() && !error()) {
-      <div class="products-grid">
-        @for (product of products(); track product.id) {
-          <app-product-card [product]="product" />
-        } @empty {
-          <p class="empty-state">No products found.</p>
+        <ul class="contact-list">
+          @for (contact of contacts; track contact.id) {
+            <li class="contact-entry">
+              <span
+                class="contact-name"
+                [class.is-placeholder]="contact.namePlaceholder"
+              >
+                {{ t(contact.nameKey) }}
+              </span>
+
+              @if (contact.phone) {
+                <a
+                  class="contact-phone"
+                  [href]="'tel:' + contact.phone"
+                >
+                  {{ contact.phone }}
+                </a>
+              } @else if (contact.phoneKey) {
+                <span class="contact-phone is-placeholder">
+                  {{ t(contact.phoneKey) }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+
+        <h3 class="title-one-line">{{ t('contact.workingHours') }}</h3>
+
+        <div class="hours-group">
+          <h4 class="title-one-line">{{ t('contact.businessService') }}</h4>
+
+          <dl>
+            <div class="hours-row">
+              <dt>{{ t('contact.mondayToFriday') }}</dt>
+              <dd>{{ t('contact.hours8To6') }}</dd>
+            </div>
+
+            <div class="hours-row">
+              <dt>{{ t('contact.saturdayAndSunday') }}</dt>
+              <dd>{{ t('contact.closed') }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hours-group">
+          <h4 class="title-one-line">{{ t('contact.customerSupport') }}</h4>
+
+          <dl>
+            <div class="hours-row">
+              <dt>{{ t('contact.mondayToFriday') }}</dt>
+              <dd>{{ t('contact.hours8To6') }}</dd>
+            </div>
+
+            <div class="hours-row">
+              <dt>{{ t('contact.saturday') }}</dt>
+              <dd>{{ t('contact.hours10To4') }}</dd>
+            </div>
+
+            <div class="hours-row">
+              <dt>{{ t('contact.sunday') }}</dt>
+              <dd>{{ t('contact.closed') }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="location-panel"
+      aria-labelledby="location-heading"
+    >
+      <div
+        class="panel-content"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        <p class="eyebrow">{{ t('contact.locationEyebrow') }}</p>
+
+        <h2
+          id="location-heading"
+          class="title-one-line"
+        >
+          {{ t('contact.locationTitle') }}
+        </h2>
+
+        <div class="map-frame">
+          @if (mapEmbedUrl; as mapUrl) {
+            <iframe
+              [src]="mapUrl"
+              [attr.title]="t('contact.mapTitle')"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          } @else {
+            <p
+              class="map-placeholder"
+              role="status"
+            >
+              {{ t('contact.mapPlaceholder') }}
+            </p>
+          }
+        </div>
+
+        @if (mapLinkUrl; as mapLink) {
+          <a
+            class="map-link"
+            [href]="mapLink"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ t('contact.mapLink') }}
+          </a>
         }
       </div>
-
-      <app-pagination
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        (pageChange)="changePage($event)"
-      />
-    }
+    </section>
   </div>
-</section>
+</div>

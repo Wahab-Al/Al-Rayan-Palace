@@ -1,0 +1,84 @@
+<section
+  class="category-gallery"
+  aria-labelledby="category-gallery-title"
+>
+  <div class="container">
+    <div
+      class="section-heading"
+      [attr.dir]="language() === 'ar' ? 'rtl' : null"
+    >
+      <p class="eyebrow">{{ t('categoryGallery.eyebrow') }}</p>
+      <h2
+        id="category-gallery-title"
+        class="title-one-line"
+      >
+        {{ t('categoryGallery.title') }}
+      </h2>
+    </div>
+
+    @if (loading()) {
+      <p
+        class="state"
+        role="status"
+        aria-live="polite"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        {{ t('categoryGallery.loading') }}
+      </p>
+    } @else if (error()) {
+      <p
+        class="state state-error"
+        role="status"
+        aria-live="polite"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        {{ error() ? t(error()!.key, error()!.params) : '' }}
+      </p>
+    } @else if (categories().length === 0) {
+      <p
+        class="state"
+        role="status"
+        aria-live="polite"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+      >
+        {{ t('categoryGallery.empty') }}
+      </p>
+    } @else {
+      <div class="category-grid">
+        @for (category of categories(); track category.id) {
+          <a
+            class="category-card"
+            [routerLink]="categoryLink(category)"
+            [attr.aria-label]="categoryAriaLabel(category)"
+          >
+            @if (categoryImageUrl(category); as imageUrl) {
+              <img
+                class="category-bg-image"
+                [src]="imageUrl"
+                [alt]="categoryName(category.name)"
+                loading="lazy"
+                decoding="async"
+              />
+            } @else {
+              <span
+                class="category-bg-fallback"
+                aria-hidden="true"
+              ></span>
+            }
+            <span
+              class="category-media-overlay"
+              aria-hidden="true"
+            ></span>
+
+            <span class="category-content">
+              <span class="category-name">{{ categoryName(category.name) }}</span>
+              <span class="category-action">
+                <span>{{ t('categoryGallery.explore') }}</span>
+              </span>
+            </span>
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

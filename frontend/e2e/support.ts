@@ -37,10 +37,15 @@ export function makeProduct(overrides: Partial<TestProduct> = {}): TestProduct {
 
 export async function mockPublicApi(
   page: Page,
-  options: { product?: TestProduct; products?: TestProduct[] } = {},
+  options: {
+    product?: TestProduct;
+    products?: TestProduct[];
+    featuredProducts?: TestProduct[];
+  } = {},
 ): Promise<void> {
   const detailProduct = options.product ?? product;
   const products = options.products ?? [detailProduct];
+  const featuredProducts = options.featuredProducts ?? products.filter((item) => item.featured);
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -58,7 +63,7 @@ export async function mockPublicApi(
     }
 
     if (pathname.endsWith('/products') && request.method() === 'GET') {
-      const items = url.searchParams.get('featured') === 'true' ? [] : products;
+      const items = url.searchParams.get('featured') === 'true' ? featuredProducts : products;
       await route.fulfill({
         status: 200,
         json: {
@@ -69,6 +74,60 @@ export async function mockPublicApi(
           categories: ['Sofas'],
           categoryPreviews: [],
           allPreview: null,
+        },
+      });
+      return;
+    }
+
+    if (pathname.endsWith('/categories') && request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          categories: [
+            {
+              id: 'cat-sofas',
+              name: 'كراسي',
+              slug: 'كراسي',
+              iconKey: 'chair',
+              productCount: 1,
+              children: [],
+            },
+          ],
+        },
+      });
+      return;
+    }
+
+    const categorySlug = pathname.match(/\/categories\/([^/]+)$/)?.[1];
+    if (categorySlug && request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          category: {
+            id: 'cat-sofas',
+            name: 'Sofas',
+            slug: decodeURIComponent(categorySlug),
+            parentId: null,
+            parent: null,
+            iconKey: 'sofa',
+            image: { url: 'https://assets.test/sofas.jpg' },
+            legacyCategoryValues: [],
+            productCount: products.length,
+            children: [],
+          },
+        },
+      });
+      return;
+    }
+
+    if (pathname.endsWith('/products/unclassified') && request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          items: products,
+          total: products.length,
+          page: Number(url.searchParams.get('page') || 1),
+          pages: 1,
         },
       });
       return;

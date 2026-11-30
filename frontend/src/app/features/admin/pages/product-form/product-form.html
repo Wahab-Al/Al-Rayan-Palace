@@ -1,18 +1,17 @@
-<section class="product-form-page">
+<section
+  class="product-form-page"
+  [attr.dir]="language() === 'ar' ? 'rtl' : null"
+>
   <div class="page-header">
     <div>
-      <p class="eyebrow">Administration</p>
+      <p class="eyebrow">{{ t('common.administration') }}</p>
 
-      <h1>
-        {{ isEdit() ? 'Edit Product' : 'Add Product' }}
+      <h1 class="title-one-line">
+        {{ isEdit() ? t('productForm.editTitle') : t('productForm.addTitle') }}
       </h1>
 
       <p class="subtitle">
-        {{
-          isEdit()
-            ? 'Update product information and media.'
-            : 'Create a new product for the catalog.'
-        }}
+        {{ isEdit() ? t('productForm.editSubtitle') : t('productForm.addSubtitle') }}
       </p>
     </div>
 
@@ -20,12 +19,12 @@
       class="secondary-button"
       routerLink="/admin/products"
     >
-      Back to Products
+      {{ t('common.backToProducts') }}
     </a>
   </div>
 
   @if (loading()) {
-    <div class="state">Loading product...</div>
+    <div class="state">{{ t('productForm.loading') }}</div>
   } @else {
     <form
       class="product-form"
@@ -35,84 +34,90 @@
     >
       @if (error()) {
         <div class="error-box">
-          {{ error() }}
+          {{ t(error()!.key, error()!.params) }}
         </div>
       }
 
       @if (success()) {
         <div class="success-box">
-          {{ success() }}
+          {{ t(success()!.key, success()!.params) }}
         </div>
       }
 
       <div class="form-grid">
         <div class="form-fields">
           <div class="field">
-            <label for="title"> Title </label>
+            <label for="title"> {{ t('productForm.title') }} </label>
 
             <input
               id="title"
               type="text"
               formControlName="title"
-              placeholder="Modern Sofa"
+              [attr.placeholder]="t('productForm.titlePlaceholder')"
             />
 
             @if (form.controls.title.invalid && form.controls.title.touched) {
-              <small> Title is required and must be 120 characters or less. </small>
+              <small>{{ t('productForm.titleError') }}</small>
             }
           </div>
 
           <div class="field">
-            <label for="category"> Category </label>
+            <label for="categoryId"> {{ t('common.category') }} </label>
 
-            <input
-              id="category"
-              type="text"
-              formControlName="category"
-              list="category-options"
-              placeholder="Sofas"
-            />
-
-            <datalist id="category-options">
-              @for (category of categories(); track category) {
-                <option [value]="category"></option>
+            <select
+              id="categoryId"
+              formControlName="categoryId"
+              [attr.aria-busy]="categoriesLoading()"
+            >
+              <option value="">{{ t('common.chooseCategory') }}</option>
+              @for (group of categoryGroups(); track group.id) {
+                <optgroup [label]="categoryName(group.name)">
+                  <option [value]="group.id">{{ categoryName(group.name) }}</option>
+                  @for (child of group.children; track child.id) {
+                    <option [value]="child.id">{{ categoryName(child.name) }}</option>
+                  }
+                </optgroup>
               }
-            </datalist>
+            </select>
 
-            @if (form.controls.category.invalid && form.controls.category.touched) {
-              <small> Category is required and must be 80 characters or less. </small>
+            @if (categoriesLoading()) {
+              <p class="hint">{{ t('productForm.categoriesLoading') }}</p>
+            }
+
+            @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
+              <small>{{ t('productForm.categoryError') }}</small>
             }
           </div>
 
           <div class="field">
-            <label for="instagramUrl">Instagram reference URL (optional)</label>
+            <label for="instagramUrl">{{ t('productForm.instagramLabel') }}</label>
             <input
               id="instagramUrl"
               type="url"
               formControlName="instagramUrl"
               maxlength="2048"
-              placeholder="https://www.instagram.com/p/..."
+              [attr.placeholder]="t('productForm.instagramPlaceholder')"
             />
 
-            <p class="hint">Paste the Instagram post or reel that features this product.</p>
+            <p class="hint">{{ t('productForm.instagramHint') }}</p>
 
             @if (form.controls.instagramUrl.invalid && form.controls.instagramUrl.touched) {
-              <small>Enter a valid HTTPS Instagram URL.</small>
+              <small>{{ t('productForm.instagramError') }}</small>
             }
           </div>
 
           <div class="field">
-            <label for="description"> Description </label>
+            <label for="description"> {{ t('productForm.description') }} </label>
 
             <textarea
               id="description"
               formControlName="description"
               rows="7"
-              placeholder="Describe this furniture piece..."
+              [attr.placeholder]="t('productForm.descriptionPlaceholder')"
             ></textarea>
 
             @if (form.controls.description.invalid && form.controls.description.touched) {
-              <small> Description must be 1000 characters or less. </small>
+              <small>{{ t('productForm.descriptionError') }}</small>
             }
           </div>
 
@@ -122,12 +127,14 @@
               formControlName="featured"
             />
 
-            <span> Featured product </span>
+            <span [attr.dir]="language() === 'ar' ? 'rtl' : null">
+              {{ t('productForm.featuredLabel') }}
+            </span>
           </label>
         </div>
 
         <div class="media-section">
-          <label for="media"> Product media </label>
+          <label for="media"> {{ t('productForm.media') }} </label>
 
           <input
             id="media"
@@ -137,12 +144,11 @@
             (change)="onFileSelected($event)"
           />
 
-          <p class="hint">
-            Choose 1–3 images across one or more selections, or choose one video. Each file can be
-            up to 25MB.
-          </p>
+          <p class="hint">{{ t('productForm.mediaHint') }}</p>
           @if (selectedFiles().length) {
-            <p class="hint">{{ selectedFiles().length }} media file(s) selected.</p>
+            <p class="hint">
+              {{ t('productForm.filesSelected', { count: selectedFiles().length }) }}
+            </p>
           }
 
           @if (previewUrls().length) {
@@ -154,7 +160,7 @@
                 @if (previewType() === 'image') {
                   <img
                     [src]="previewUrl"
-                    alt="Product image preview"
+                    [alt]="t('productForm.previewAlt')"
                   />
                 } @else {
                   <video
@@ -174,7 +180,7 @@
           class="secondary-button"
           routerLink="/admin/products"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </a>
 
         <button
@@ -183,9 +189,9 @@
           [disabled]="submitting()"
         >
           @if (submitting()) {
-            Saving...
+            {{ t('productForm.saving') }}
           } @else {
-            {{ isEdit() ? 'Update Product' : 'Create Product' }}
+            {{ isEdit() ? t('productForm.update') : t('productForm.create') }}
           }
         </button>
       </div>

@@ -1,20 +1,40 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { Home } from './home';
 import { ProductService } from '../../services/product';
+import { CategoryService } from '../../services/category';
+import { LanguageStore } from '../../../../core/state/language.store';
+import { STORE_INFO } from '../../../../core/config/store-info';
 import type { ProductListResponse } from '../../../../shared/models/product-list-response';
+import type { CategoryTreeNode } from '../../../../shared/models/category';
 
 describe('Home', () => {
-  let component: Home;
   let fixture: ComponentFixture<Home>;
+  let component: Home;
   let getProducts: ReturnType<typeof vi.fn>;
+  let getCategories: ReturnType<typeof vi.fn>;
 
-  const response: ProductListResponse = {
-    items: [],
-    total: 0,
+  const featuredProduct = {
+    id: 'p1',
+    title: 'Featured Sofa',
+    description: 'desc',
+    category: 'Sofas',
+    categoryId: 'cat-sofa',
+    categoryName: 'كراسي',
+    mediaUrl: 'https://assets.test/sofa.jpg',
+    mediaType: 'image' as const,
+    images: ['https://assets.test/sofa.jpg'],
+    featured: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  const featuredResponse: ProductListResponse = {
+    items: [featuredProduct],
+    total: 1,
     page: 1,
     pages: 1,
     categories: [],
@@ -22,17 +42,61 @@ describe('Home', () => {
     allPreview: null,
   };
 
+  const categories: CategoryTreeNode[] = [
+    {
+      id: 'cat-chairs',
+      name: 'كراسي',
+      slug: 'كراسي',
+      iconKey: 'chair',
+      image: { url: 'https://assets.test/chairs.jpg' },
+      productCount: 3,
+      children: [
+        {
+          id: 'cat-classic',
+          name: 'كنب كلاسيكي',
+          slug: 'كنب-كلاسيكي',
+          iconKey: 'sofa',
+          productCount: 1,
+          children: [],
+        },
+      ],
+    },
+    {
+      id: 'cat-tables',
+      name: 'طاولات طعام',
+      slug: 'طاولات-طعام',
+      iconKey: 'table',
+      productCount: 2,
+      children: [],
+    },
+  ];
+
   beforeEach(async () => {
-    getProducts = vi.fn(() => of(response));
+    window.localStorage.removeItem('alrayan-language');
+    getProducts = vi.fn(
+      (page = 1, limit = 10, category = 'all', featured: boolean | 'all' = 'all') => {
+        if (featured === true) {
+          return of(featuredResponse);
+        }
+        return of({
+          items: [],
+          total: 0,
+          page,
+          pages: 1,
+          categories: [],
+          categoryPreviews: [],
+          allPreview: null,
+        } satisfies ProductListResponse);
+      },
+    );
+    getCategories = vi.fn(() => of({ categories }));
+
     await TestBed.configureTestingModule({
       imports: [Home],
       providers: [
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: { queryParamMap: of(convertToParamMap({})) },
-        },
         { provide: ProductService, useValue: { getProducts } },
+        { provide: CategoryService, useValue: { getCategories } },
       ],
     }).compileComponents();
 
@@ -41,10 +105,156 @@ describe('Home', () => {
     fixture.detectChanges();
   });
 
-  it('loads the catalog and featured products', () => {
+  it('renders hero, featured before category gallery, and preserves featured products', () => {
     expect(component).toBeTruthy();
-    expect(component.products()).toEqual([]);
-    expect(component.totalPages()).toBe(1);
-    expect(getProducts).toHaveBeenCalledWith(1, 12, 'all');
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('app-hero')).toBeTruthy();
+    expect(getProducts).toHaveBeenCalledWith(1, 4, 'all', true);
+    expect(el.textContent).toContain('Featured Sofa');
+
+    const featured = el.querySelector('.featured-section');
+    const gallery = el.querySelector('app-category-gallery');
+    const contactSection = el.querySelector('.contact-location-section');
+    expect(featured).toBeTruthy();
+    expect(gallery).toBeTruthy();
+    expect(contactSection).toBeTruthy();
+    expect(
+      featured!.compareDocumentPosition(gallery!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      gallery!.compareDocumentPosition(contactSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('renders category gallery from backend data with names and actions', () => {
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(getCategories).toHaveBeenCalled();
+    expect(el.textContent).toContain('Chairs');
+    expect(el.textContent).toContain('Dining tables');
+    expect(el.textContent).toContain('Explore category');
+    expect(el.querySelectorAll('a.category-card').length).toBeGreaterThan(0);
+  });
+
+  it('localizes the featured heading and badge in each language', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.featured-section h2')?.textContent?.trim()).toBe('Featured Products');
+    expect(el.querySelector('.featured-badge')?.textContent?.trim()).toBe('Featured');
+
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    fixture.detectChanges();
+
+    expect(el.querySelector('.featured-section h2')?.textContent?.trim()).toBe('الأكثر مبيعا');
+    expect(el.querySelector('.featured-badge')?.textContent?.trim()).toBe('الأكثر مبيعا');
+    expect(el.querySelector('.featured-section h2')?.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('renders three contact entries and the exact working hours in both languages', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const contactSection = el.querySelector('.contact-location-section') as HTMLElement;
+
+    expect(contactSection.querySelectorAll('.contact-entry').length).toBe(3);
+    expect(contactSection.querySelectorAll('a.contact-phone[href="tel:30580001"]').length).toBe(1);
+    expect(contactSection.querySelectorAll('a.contact-phone[href="tel:66624024"]').length).toBe(1);
+    expect(contactSection.querySelectorAll('.contact-phone.is-placeholder').length).toBe(1);
+    expect(contactSection.textContent).toContain('Get in Touch');
+    expect(contactSection.textContent).toContain('Contact Information');
+    expect(contactSection.textContent).toContain('Business Service');
+    expect(contactSection.textContent).toContain('Customer Support');
+    expect(contactSection.textContent).toContain('Monday to Friday');
+    expect(contactSection.textContent).toContain('8:00 AM – 6:00 PM');
+    expect(contactSection.textContent).toContain('Saturday and Sunday');
+    expect(contactSection.textContent).toContain('10:00 AM – 4:00 PM');
+
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    fixture.detectChanges();
+
+    expect(contactSection.textContent).toContain('تواصل معنا');
+    expect(contactSection.textContent).toContain('معلومات التواصل');
+    expect(contactSection.textContent).toContain('خدمة الأعمال');
+    expect(contactSection.textContent).toContain('خدمة العملاء');
+    expect(contactSection.textContent).toContain('من الاثنين إلى الجمعة');
+    expect(contactSection.textContent).toContain('من ٨:٠٠ صباحاً إلى ٦:٠٠ مساءً');
+    expect(contactSection.textContent).toContain('من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً');
+    expect(contactSection.textContent).toContain('موقعنا');
+    expect(contactSection.querySelector('.panel-content')?.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('renders the exact configured map and a link to the original Google Maps location', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const contactSection = el.querySelector('.contact-location-section') as HTMLElement;
+    const iframe = contactSection.querySelector('iframe');
+    const mapLink = contactSection.querySelector<HTMLAnchorElement>('a.map-link');
+
+    expect(iframe?.getAttribute('src')).toBe(
+      'https://www.google.com/maps?q=25.1848889,51.4303333&output=embed',
+    );
+    expect(iframe?.getAttribute('title')).toBe('Store location map');
+    expect(mapLink?.getAttribute('href')).toBe('https://maps.app.goo.gl/vixKMw6ypZJYLMiY8?g_st=ig');
+    expect(mapLink?.getAttribute('target')).toBe('_blank');
+    expect(mapLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(mapLink?.textContent).toContain('Open in Google Maps');
+    expect(contactSection.querySelector('.map-placeholder')).toBeNull();
+  });
+
+  it('does not render Our Products or Shop by Category on the homepage', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).not.toContain('Our Products');
+    expect(text).not.toContain('Shop by Category');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.products-section')).toBeNull();
+  });
+
+  async function configureWithMapUrl(locationEmbedUrl: string): Promise<HTMLElement> {
+    TestBed.resetTestingModule();
+
+    await TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        { provide: ProductService, useValue: { getProducts } },
+        { provide: CategoryService, useValue: { getCategories } },
+        {
+          provide: STORE_INFO,
+          useValue: {
+            contacts: [],
+            whatsapp: { primary: '+905350877900', additional: [] },
+            locationEmbedUrl,
+            locationUrl: 'https://maps.app.goo.gl/vixKMw6ypZJYLMiY8?g_st=ig',
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const mapFixture = TestBed.createComponent(Home);
+    mapFixture.detectChanges();
+    return mapFixture.nativeElement as HTMLElement;
+  }
+
+  it('localizes the accessible map title and external link in Arabic', async () => {
+    const el = await configureWithMapUrl(
+      'https://www.google.com/maps?q=25.1848889,51.4303333&output=embed',
+    );
+
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    const mapFixture = TestBed.createComponent(Home);
+    mapFixture.detectChanges();
+    const localizedEl = mapFixture.nativeElement as HTMLElement;
+
+    expect(localizedEl.querySelector('.map-frame iframe')?.getAttribute('title')).toBe(
+      'خريطة موقع المتجر',
+    );
+    expect(localizedEl.querySelector('a.map-link')?.textContent).toContain('افتح في خرائط جوجل');
+    expect(el.querySelector('.map-placeholder')).toBeNull();
+  });
+
+  it('rejects an unrelated map URL and keeps the placeholder visible', async () => {
+    const el = await configureWithMapUrl('https://example.com/maps?output=embed');
+
+    expect(el.querySelector('iframe')).toBeNull();
+    expect(el.querySelector('.map-placeholder')?.textContent).toContain(
+      'Add the verified Google Maps embed URL',
+    );
   });
 });

@@ -1,10 +1,13 @@
 <section class="categories-section">
-  <div class="section-heading">
-    <p class="eyebrow">Explore</p>
+  <div
+    class="section-heading"
+    [attr.dir]="language() === 'ar' ? 'rtl' : null"
+  >
+    <p class="eyebrow">{{ t('categoryFilter.eyebrow') }}</p>
 
-    <h2>Shop by category</h2>
+    <h2 class="title-one-line">{{ t('categoryFilter.title') }}</h2>
 
-    <p>Discover our furniture collections.</p>
+    <p>{{ t('categoryFilter.subtitle') }}</p>
   </div>
 
   <div class="category-list">
@@ -19,7 +22,7 @@
           @if (allPreview()!.mediaType === 'image') {
             <img
               [src]="allPreview()!.mediaUrl"
-              alt="All products"
+              [alt]="t('categoryFilter.allAlt')"
             />
           } @else {
             <video
@@ -32,7 +35,7 @@
         }
       </div>
 
-      <span class="category-name"> All </span>
+      <span class="category-name">{{ t('categoryFilter.all') }}</span>
     </button>
 
     @for (category of categories(); track category.name) {

@@ -1,4 +1,3 @@
-
 import { Readable } from 'node:stream';
 
 import { getCloudinary } from '../config/cloudinary.js';
@@ -15,15 +14,14 @@ export interface CloudinaryMediaService {
   uploadMedia(
     buffer: Buffer,
     resourceType: CloudinaryResourceType,
+    folder?: string,
   ): Promise<UploadResult>;
 
-  deleteMedia(
-    publicId: string,
-    resourceType: CloudinaryResourceType,
-  ): Promise<void>;
+  deleteMedia(publicId: string, resourceType: CloudinaryResourceType): Promise<void>;
 }
 
 const PRODUCT_MEDIA_FOLDER = 'alrayan-palacee/products';
+export const CATEGORY_MEDIA_FOLDER = 'alrayan-palacee/categories';
 
 function isResourceType(value: unknown): value is CloudinaryResourceType {
   return value === 'image' || value === 'video';
@@ -98,6 +96,7 @@ export function createCloudinaryMediaService(
   async function uploadMedia(
     buffer: Buffer,
     resourceType: CloudinaryResourceType,
+    folder: string = PRODUCT_MEDIA_FOLDER,
   ): Promise<UploadResult> {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
       throw new Error('A non-empty media buffer is required');
@@ -107,13 +106,17 @@ export function createCloudinaryMediaService(
       throw new Error('Unsupported Cloudinary resource type');
     }
 
+    if (typeof folder !== 'string' || folder.trim().length === 0) {
+      throw new Error('Cloudinary folder is required');
+    }
+
     const cloudinary = getClient();
 
     return new Promise<UploadResult>((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           resource_type: resourceType,
-          folder: PRODUCT_MEDIA_FOLDER,
+          folder: folder.trim(),
         },
         (error, result) => {
           if (error) {
@@ -178,9 +181,7 @@ export function createCloudinaryMediaService(
             return;
           }
 
-          reject(
-            new Error('Cloudinary returned an unexpected deletion result'),
-          );
+          reject(new Error('Cloudinary returned an unexpected deletion result'));
         },
       );
     });

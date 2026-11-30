@@ -56,6 +56,33 @@ video {
   max-width: 100%;
 }
 
+/* Titles and section headings: one line whenever the text fits. */
+.title-one-line {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Database-driven titles: scale naturally; wrap only when they truly cannot fit. */
+.title-fluid {
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.page-header > div:first-child,
+.dashboard-header > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .title-one-line {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .admin-products .filters-form {
   display: grid;
   grid-template-columns: minmax(250px, 1.7fr) repeat(3, minmax(135px, 1fr)) auto;

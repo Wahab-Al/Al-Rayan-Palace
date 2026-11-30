@@ -1,4 +1,3 @@
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServer, request as httpRequest } from 'node:http';
@@ -34,31 +33,20 @@ async function createUploadTestServer() {
   const app = express();
   let controllerReached = false;
 
-  app.post(
-    '/upload',
-    uploadMedia.array('media', 3),
-    validateUploadedMedia,
-    (req, res) => {
-      controllerReached = true;
+  app.post('/upload', uploadMedia.array('media', 3), validateUploadedMedia, (req, res) => {
+    controllerReached = true;
 
-      const files =
-        (req.files as Express.Multer.File[] | undefined) ?? [];
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
 
-      res.status(200).json({
-        accepted: true,
-        fileCount: files.length,
-      });
-    },
-  );
+    res.status(200).json({
+      accepted: true,
+      fileCount: files.length,
+    });
+  });
 
   // Match the relevant Multer error handling in the real server.
   app.use(
-    (
-      error: unknown,
-      _req: express.Request,
-      res: express.Response,
-      _next: express.NextFunction,
-    ) => {
+    (error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
       if (error instanceof multer.MulterError) {
         res.status(400).json({
           message:
@@ -111,10 +99,7 @@ async function createUploadTestServer() {
   };
 }
 
-async function sendMultipart(
-  url: string,
-  options: MultipartOptions = {},
-) {
+async function sendMultipart(url: string, options: MultipartOptions = {}) {
   const boundary = '----AlRayanUploadTestBoundary';
 
   const parts: Buffer[] = [];
@@ -281,11 +266,7 @@ test('accepts exactly five fields and three files', async () => {
   try {
     const response = await sendMultipart(server.url, {
       fields: createValidFields(),
-      files: [
-        createValidFile(),
-        createValidFile(),
-        createValidFile(),
-      ],
+      files: [createValidFile(), createValidFile(), createValidFile()],
     });
 
     assert.equal(response.statusCode, 200);
@@ -305,10 +286,7 @@ test('rejects more than five text fields', async () => {
   const server = await createUploadTestServer();
 
   try {
-    const fields = [
-      ...createValidFields(),
-      { name: 'unexpected', value: 'extra field' },
-    ];
+    const fields = [...createValidFields(), { name: 'unexpected', value: 'extra field' }];
 
     const response = await sendMultipart(server.url, {
       fields,
@@ -349,12 +327,7 @@ test('rejects a fourth media file, exceeding the file and multipart limits', asy
     // This exceeds both the total-parts limit and the individual file limit.
     const response = await sendMultipart(server.url, {
       fields: createValidFields(),
-      files: [
-        createValidFile(),
-        createValidFile(),
-        createValidFile(),
-        createValidFile(),
-      ],
+      files: [createValidFile(), createValidFile(), createValidFile(), createValidFile()],
     });
 
     assert.equal(response.statusCode, 400);

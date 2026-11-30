@@ -5,6 +5,8 @@ import { vi } from 'vitest';
 
 import { mergeMediaFiles, ProductForm } from './product-form';
 import { AdminProductService } from '../../services/admin-product';
+import { CategoryService } from '../../../catalog/services/category';
+import { LanguageStore } from '../../../../core/state/language.store';
 import type { Product } from '../../../../shared/models/product';
 
 describe('ProductForm Instagram reference', () => {
@@ -24,6 +26,7 @@ describe('ProductForm Instagram reference', () => {
     title: 'Sofa',
     description: 'A sofa',
     category: 'Living Rooms',
+    categoryId: 'cat-living',
     mediaUrl: 'https://example.com/sofa.jpg',
     mediaType: 'image',
     featured: false,
@@ -61,6 +64,25 @@ describe('ProductForm Instagram reference', () => {
           useValue: { paramMap: routeParams.asObservable() },
         },
         { provide: AdminProductService, useValue: service },
+        {
+          provide: CategoryService,
+          useValue: {
+            getCategories: vi.fn(() =>
+              of({
+                categories: [
+                  {
+                    id: 'cat-living',
+                    name: 'Living Rooms',
+                    slug: 'living-rooms',
+                    iconKey: 'sofa',
+                    productCount: 1,
+                    children: [],
+                  },
+                ],
+              }),
+            ),
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -75,7 +97,7 @@ describe('ProductForm Instagram reference', () => {
     component.form.setValue({
       title: 'Sofa',
       description: 'A comfortable sofa',
-      category: 'Living Rooms',
+      categoryId: 'cat-living',
       featured: false,
       instagramUrl,
     });
@@ -91,6 +113,7 @@ describe('ProductForm Instagram reference', () => {
     expect(service.createProduct).toHaveBeenCalledOnce();
     const formData = service.createProduct.mock.calls[0][0] as FormData;
     expect(formData.get('instagramUrl')).toBe('https://www.instagram.com/p/new-reference/');
+    expect(formData.get('categoryId')).toBe('cat-living');
   });
 
   it('submits all selected gallery images', () => {
@@ -134,6 +157,65 @@ describe('ProductForm Instagram reference', () => {
 
     expect(component.form.controls.instagramUrl.invalid).toBe(true);
     expect(service.createProduct).not.toHaveBeenCalled();
+  });
+
+  it('labels the featured checkbox الأكثر مبيعا on the add form', () => {
+    createFixture();
+
+    const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[formcontrolname="featured"]',
+    );
+    expect(checkbox).toBeTruthy();
+    expect(checkbox?.closest('.checkbox-field')?.querySelector('span')?.textContent?.trim()).toBe(
+      'Featured product',
+    );
+  });
+
+  it('keeps featured saving and retrieval behavior on the edit form', async () => {
+    service.getProduct = vi.fn(() => of({ item: { ...product, featured: true } }));
+    routeParams.next(convertToParamMap({ id: 'product-1' }));
+    createFixture();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[formcontrolname="featured"]',
+    );
+    expect(checkbox?.closest('.checkbox-field')?.querySelector('span')?.textContent?.trim()).toBe(
+      'Featured product',
+    );
+    expect(component.form.controls.featured.value).toBe(true);
+
+    component.submit();
+
+    expect(service.updateProduct).toHaveBeenCalledOnce();
+    const formData = service.updateProduct.mock.calls[0][1] as FormData;
+    expect(formData.get('featured')).toBe('true');
+  });
+
+  it('localizes the featured checkbox label and all form copy to Arabic', () => {
+    createFixture();
+
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.checkbox-field span')?.textContent?.trim()).toBe('الأكثر مبيعا');
+    expect(el.textContent).toContain('إضافة منتج');
+    expect(el.textContent).not.toContain('Add Product');
+    expect(el.querySelector('label[for="title"]')?.textContent?.trim()).toBe('العنوان');
+    expect(el.querySelector('.product-form-page')?.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('still saves featured=false when the featured checkbox is unchecked', () => {
+    createFixture();
+    fillValidForm('');
+    component.selectedFiles.set([new File(['image'], 'sofa.jpg', { type: 'image/jpeg' })]);
+
+    component.submit();
+
+    const formData = service.createProduct.mock.calls[0][0] as FormData;
+    expect(formData.get('featured')).toBe('false');
   });
 });
 

@@ -1,4 +1,3 @@
-
 import dotenv from 'dotenv';
 import { isIP } from 'node:net';
 
@@ -49,10 +48,7 @@ if (!/^[a-f0-9]{64}$/i.test(jwtSecret)) {
 const jwtExpireSeconds = parsePositiveInteger('JWT_EXPIRE_SECONDS', '7200');
 const mongoMaxPoolSize = parsePositiveInteger('MONGO_MAX_POOL_SIZE', '20');
 
-const uploadMaxConcurrent = parsePositiveInteger(
-  'UPLOAD_MAX_CONCURRENT',
-  '1',
-);
+const uploadMaxConcurrent = parsePositiveInteger('UPLOAD_MAX_CONCURRENT', '1');
 
 if (uploadMaxConcurrent > 4) {
   fail('UPLOAD_MAX_CONCURRENT must be between 1 and 4');

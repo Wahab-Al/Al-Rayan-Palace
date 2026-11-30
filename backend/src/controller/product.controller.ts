@@ -3,6 +3,13 @@ import type { RequestHandler } from 'express';
 import mongoose from 'mongoose';
 
 import Product, { type IProduct } from '../models/product.js';
+import Category from '../models/category.js';
+import { normalizeCategoryValue } from '../services/normalization.service.js';
+import {
+  buildUnassignedProductFilter,
+  loadActiveCategoryContext,
+  withProductSearch,
+} from '../services/category-query.service.js';
 
 import {
   deleteMedia,
@@ -153,6 +160,53 @@ function requireString(value: unknown, fieldName: string): string {
   return value.trim();
 }
 
+interface CategoryAssignment {
+  categoryId?: mongoose.Types.ObjectId;
+  category: string;
+  categoryNormalized: string;
+}
+
+/**
+ * Resolves a product's taxonomy assignment.
+ *
+ * The canonical `categoryId` path is preferred. The legacy free-text
+ * `category` path remains supported so older clients and existing records do
+ * not break during the transition.
+ */
+async function resolveCategoryAssignment(
+  categoryIdValue: unknown,
+  categoryValue: unknown,
+): Promise<CategoryAssignment> {
+  if (categoryIdValue !== undefined && categoryIdValue !== null && categoryIdValue !== '') {
+    if (typeof categoryIdValue !== 'string' || !mongoose.isValidObjectId(categoryIdValue)) {
+      throw new Error('Invalid category id');
+    }
+
+    const category = await Category.findById(categoryIdValue).lean();
+
+    if (!category || !category.isActive || category.archived) {
+      throw new Error('Category not found or inactive');
+    }
+
+    return {
+      categoryId: new mongoose.Types.ObjectId(categoryIdValue),
+      category: category.name,
+      categoryNormalized: normalizeCategoryValue(category.name),
+    };
+  }
+
+  const category = requireString(categoryValue, 'category');
+
+  if (category.length > 80) {
+    throw new Error('Category must be 80 characters or less');
+  }
+
+  return {
+    category,
+    categoryNormalized: normalizeCategoryValue(category),
+  };
+}
+
 function getMediaType(mimetype: string): CloudinaryResourceType {
   return mimetype.startsWith('video/') ? 'video' : 'image';
 }
@@ -186,7 +240,9 @@ function isProductValidationError(message: string): boolean {
     message.endsWith(' is required') ||
     message.includes('characters or less') ||
     message === INSTAGRAM_URL_ERROR ||
-    message === 'Media file is required'
+    message === 'Media file is required' ||
+    message === 'Category not found or inactive' ||
+    message === 'Invalid category id'
   );
 }
 
@@ -212,6 +268,10 @@ type ProductForMapping = {
   description?: string;
 
   category: string;
+
+  categoryId?: mongoose.Types.ObjectId | null;
+
+  categoryNormalized?: string;
 
   mediaUrl: string;
 
@@ -243,6 +303,8 @@ function mapProduct(product: ProductForMapping) {
     ...(product.description ? { description: product.description } : {}),
 
     category: product.category,
+
+    ...(product.categoryId ? { categoryId: product.categoryId.toString() } : {}),
 
     mediaUrl: product.mediaUrl,
 
@@ -313,6 +375,8 @@ export const getAdminProducts: RequestHandler = async (req, res) => {
 
     const featured = typeof req.query.featured === 'string' ? req.query.featured : 'all';
 
+    const categoryId = typeof req.query.categoryId === 'string' ? req.query.categoryId : '';
+
     const page = parseBoundedQueryInteger(req.query.page, 1, 10_000);
     const limit = parseBoundedQueryInteger(req.query.limit, 20, 20);
 
@@ -321,7 +385,12 @@ export const getAdminProducts: RequestHandler = async (req, res) => {
       return;
     }
 
-    const filter = buildAdminProductFilter({
+    if (categoryId && !mongoose.isValidObjectId(categoryId)) {
+      res.status(400).json({ message: 'Invalid category id' });
+      return;
+    }
+
+    let filter = buildAdminProductFilter({
       search,
 
       category,
@@ -330,6 +399,17 @@ export const getAdminProducts: RequestHandler = async (req, res) => {
 
       featured,
     });
+
+    if (categoryId) {
+      filter['categoryId'] = new mongoose.Types.ObjectId(categoryId);
+    }
+
+    if (req.query.unassigned === 'true') {
+      filter =
+        Object.keys(filter).length === 0
+          ? buildUnassignedProductFilter()
+          : { $and: [filter, buildUnassignedProductFilter()] };
+    }
 
     const total = await Product.countDocuments(filter).maxTimeMS(5000);
 
@@ -393,6 +473,161 @@ export const getAdminProduct: RequestHandler = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/admin/products/unassigned
+ * Lists products without a canonical category and suggests a category for
+ * values that already match the active alias registry.
+ */
+export const getAdminUnassignedProducts: RequestHandler = async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search : '';
+
+    const page = parseBoundedQueryInteger(req.query.page, 1, 10_000);
+    const limit = parseBoundedQueryInteger(req.query.limit, 20, 20);
+
+    if (page === null || limit === null) {
+      res.status(400).json({ message: 'Invalid pagination parameters' });
+      return;
+    }
+
+    const filter = withProductSearch(buildUnassignedProductFilter(), search);
+
+    const [total, items, context] = await Promise.all([
+      Product.countDocuments(filter).maxTimeMS(5000),
+      Product.find(filter)
+        .sort({ createdAt: -1, _id: 1 })
+        .maxTimeMS(5000)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      loadActiveCategoryContext(),
+    ]);
+
+    const conflictSet = new Set(context.conflictValues);
+    const suggestions = new Map<string, { id: string; name: string }>();
+
+    for (const category of context.categories) {
+      const suggestion = { id: category._id.toString(), name: category.name };
+
+      for (const value of [
+        category.name,
+        ...category.legacyCategoryValues,
+        ...(context.aliasesByCategory.get(category._id.toString()) ?? []),
+      ]) {
+        const normalized = normalizeCategoryValue(value);
+
+        if (!conflictSet.has(normalized)) {
+          suggestions.set(normalized, suggestion);
+        }
+      }
+    }
+
+    res.json({
+      items: items.map((product) => {
+        const normalized = product.categoryNormalized ?? normalizeCategoryValue(product.category);
+        const suggestion = suggestions.get(normalized);
+
+        return {
+          ...mapProduct(product),
+          ...(suggestion ? { suggestedCategory: suggestion } : {}),
+        };
+      }),
+      total,
+      page,
+      pages: Math.max(1, Math.ceil(total / limit)),
+    });
+  } catch (error: unknown) {
+    console.error('[getAdminUnassignedProducts] Failed to retrieve products:', error);
+    sendInternalServerError(res);
+  }
+};
+
+/**
+ * PATCH /api/admin/products/bulk-assign-category
+ * Assigns a canonical category to a bounded set of unassigned products.
+ */
+export const bulkAssignCategory: RequestHandler = async (req, res) => {
+  const rawProductIds = req.body?.productIds;
+  const categoryIdValue = req.body?.categoryId;
+
+  if (!Array.isArray(rawProductIds) || rawProductIds.length === 0 || rawProductIds.length > 100) {
+    res.status(400).json({ message: 'productIds must contain between 1 and 100 products' });
+    return;
+  }
+
+  const productIds: mongoose.Types.ObjectId[] = [];
+  const seen = new Set<string>();
+
+  for (const value of rawProductIds) {
+    if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
+      res.status(400).json({ message: 'productIds contains an invalid product id' });
+      return;
+    }
+
+    if (!seen.has(value)) {
+      seen.add(value);
+      productIds.push(new mongoose.Types.ObjectId(value));
+    }
+  }
+
+  if (typeof categoryIdValue !== 'string' || !mongoose.isValidObjectId(categoryIdValue)) {
+    res.status(400).json({ message: 'A valid categoryId is required' });
+    return;
+  }
+
+  const categoryId = new mongoose.Types.ObjectId(categoryIdValue);
+  const session = await mongoose.startSession();
+
+  try {
+    session.startTransaction();
+
+    const category = await Category.findById(categoryId).session(session).lean();
+
+    if (!category || !category.isActive || category.archived) {
+      res.status(400).json({ message: 'Category not found or inactive' });
+      return;
+    }
+
+    const result = await Product.updateMany(
+      {
+        _id: { $in: productIds },
+        $or: [{ categoryId: { $exists: false } }, { categoryId: null }],
+      },
+      {
+        $set: {
+          categoryId,
+          category: category.name,
+          categoryNormalized: normalizeCategoryValue(category.name),
+        },
+      },
+      { session },
+    );
+
+    await Category.findByIdAndUpdate(categoryId, { $inc: { lifecycleVersion: 1 } }, { session });
+
+    await session.commitTransaction();
+
+    res.json({
+      assigned: result.modifiedCount,
+      matched: result.matchedCount,
+      skipped: productIds.length - result.matchedCount,
+      category: { id: category._id.toString(), name: category.name },
+    });
+  } catch (error: unknown) {
+    console.error('[bulkAssignCategory] Failed to assign category:', error);
+    sendInternalServerError(res);
+  } finally {
+    await abortCategoryTransaction(session);
+    session.endSession();
+  }
+};
+
+async function abortCategoryTransaction(session: mongoose.ClientSession): Promise<void> {
+  if (session.inTransaction()) {
+    await session.abortTransaction().catch(() => undefined);
+  }
+}
+
 // -----------------------------------------------------------------------------
 
 // Product creation
@@ -422,8 +657,6 @@ export function createProductWriteHandlers(overrides: Partial<ProductWriteDepend
 
       const title = requireString(body.title, 'title');
 
-      const category = requireString(body.category, 'category');
-
       if (title.length > 120) {
         res.status(400).json({
           message: 'Title must be 120 characters or less',
@@ -432,13 +665,7 @@ export function createProductWriteHandlers(overrides: Partial<ProductWriteDepend
         return;
       }
 
-      if (category.length > 80) {
-        res.status(400).json({
-          message: 'Category must be 80 characters or less',
-        });
-
-        return;
-      }
+      const assignment = await resolveCategoryAssignment(body.categoryId, body.category);
 
       const instagramUrl = parseInstagramUrl(body.instagramUrl);
 
@@ -505,7 +732,11 @@ export function createProductWriteHandlers(overrides: Partial<ProductWriteDepend
       const productData = {
         title,
 
-        category,
+        category: assignment.category,
+
+        ...(assignment.categoryId ? { categoryId: assignment.categoryId } : {}),
+
+        categoryNormalized: assignment.categoryNormalized,
 
         mediaUrl: primaryMedia.secureUrl,
 
@@ -641,7 +872,12 @@ export function createProductWriteHandlers(overrides: Partial<ProductWriteDepend
 
       const title = typeof body.title === 'string' ? body.title.trim() : product.title;
 
-      const category = typeof body.category === 'string' ? body.category.trim() : product.category;
+      const assignment =
+        body.categoryId !== undefined || body.category !== undefined
+          ? await resolveCategoryAssignment(body.categoryId, body.category ?? product.category)
+          : null;
+
+      const category = assignment?.category ?? product.category;
 
       const description =
         typeof body.description === 'string' ? body.description.trim() : product.description;
@@ -757,6 +993,14 @@ export function createProductWriteHandlers(overrides: Partial<ProductWriteDepend
       product.title = title;
 
       product.category = category;
+
+      if (assignment) {
+        product.set('categoryNormalized', assignment.categoryNormalized);
+
+        if (assignment.categoryId) {
+          product.set('categoryId', assignment.categoryId);
+        }
+      }
 
       product.description = description || undefined;
 
