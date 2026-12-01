@@ -143,14 +143,6 @@
   overflow-wrap: anywhere;
 }
 
-.contact-name.is-placeholder,
-.contact-phone.is-placeholder {
-  color: var(--color-muted);
-  font-style: italic;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
 .contact-phone {
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
@@ -195,6 +187,13 @@ a.contact-phone:hover {
   margin: 0;
   color: var(--color-muted);
   text-align: end;
+}
+
+.store-address {
+  margin: 0 0 1rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .map-frame {

@@ -9,7 +9,11 @@ import { ProductCard } from '../../components/product-card/product-card';
 import { CatalogStore } from '../../state/catalog.store';
 import { CategoryService } from '../../services/category';
 import { LanguageStore } from '../../../../core/state/language.store';
-import { STORE_INFO, type StoreContactConfig } from '../../../../core/config/store-info';
+import {
+  STORE_INFO,
+  whatsappChatUrl,
+  type StoreContactConfig,
+} from '../../../../core/config/store-info';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
 import type { LocalizedMessage } from '../../../../core/i18n/translations';
 import type { CategoryTreeNode } from '../../../../shared/models/category';
@@ -42,6 +46,13 @@ export class Home {
   readonly featuredProducts = this.catalogStore.featuredProducts;
 
   readonly contacts: readonly StoreContactConfig[] = this.storeInfo.contacts;
+
+  readonly address = this.storeInfo.address;
+
+  /** Chat-only WhatsApp link derived from the contact's verified display number. */
+  whatsappHref(contact: StoreContactConfig): string | null {
+    return whatsappChatUrl(contact.phone);
+  }
 
   readonly mapEmbedUrl: SafeResourceUrl | null = this.buildMapEmbedUrl(
     this.storeInfo.locationEmbedUrl,

@@ -56,24 +56,20 @@
         <ul class="contact-list">
           @for (contact of contacts; track contact.id) {
             <li class="contact-entry">
-              <span
-                class="contact-name"
-                [class.is-placeholder]="contact.namePlaceholder"
-              >
+              <span class="contact-name">
                 {{ t(contact.nameKey) }}
               </span>
 
-              @if (contact.phone) {
+              @if (whatsappHref(contact); as whatsappLink) {
                 <a
                   class="contact-phone"
-                  [href]="'tel:' + contact.phone"
+                  [href]="whatsappLink"
+                  dir="ltr"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
                   {{ contact.phone }}
                 </a>
-              } @else if (contact.phoneKey) {
-                <span class="contact-phone is-placeholder">
-                  {{ t(contact.phoneKey) }}
-                </span>
               }
             </li>
           }
@@ -86,33 +82,12 @@
 
           <dl>
             <div class="hours-row">
-              <dt>{{ t('contact.mondayToFriday') }}</dt>
-              <dd>{{ t('contact.hours8To6') }}</dd>
+              <dt>{{ t('contact.saturdayToThursday') }}</dt>
+              <dd>{{ t('contact.hours8To7') }}</dd>
             </div>
 
             <div class="hours-row">
-              <dt>{{ t('contact.saturdayAndSunday') }}</dt>
-              <dd>{{ t('contact.closed') }}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div class="hours-group">
-          <h4 class="title-one-line">{{ t('contact.customerSupport') }}</h4>
-
-          <dl>
-            <div class="hours-row">
-              <dt>{{ t('contact.mondayToFriday') }}</dt>
-              <dd>{{ t('contact.hours8To6') }}</dd>
-            </div>
-
-            <div class="hours-row">
-              <dt>{{ t('contact.saturday') }}</dt>
-              <dd>{{ t('contact.hours10To4') }}</dd>
-            </div>
-
-            <div class="hours-row">
-              <dt>{{ t('contact.sunday') }}</dt>
+              <dt>{{ t('contact.friday') }}</dt>
               <dd>{{ t('contact.closed') }}</dd>
             </div>
           </dl>
@@ -136,6 +111,13 @@
         >
           {{ t('contact.locationTitle') }}
         </h2>
+
+        <p
+          class="store-address"
+          dir="ltr"
+        >
+          {{ address }}
+        </p>
 
         <div class="map-frame">
           @if (mapEmbedUrl; as mapUrl) {

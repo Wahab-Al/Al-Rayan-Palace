@@ -4,6 +4,14 @@ import { mockPublicApi } from './support';
 
 type Language = 'en' | 'ar';
 
+const CONTACTS = [
+  { name: 'عادل صالح', phone: '+974 30666301', href: 'https://wa.me/97430666301' },
+  { name: 'عامر صالح', phone: '+974 30580001', href: 'https://wa.me/97430580001' },
+  { name: 'أدهم صالح', phone: '+974 66575789', href: 'https://wa.me/97466575789' },
+] as const;
+
+const ADDRESS = 'Doha, Qatar';
+
 const CONTENT: Record<
   Language,
   {
@@ -11,10 +19,9 @@ const CONTENT: Record<
     locationTitle: string;
     contactInformation: string;
     businessService: string;
-    customerSupport: string;
-    weekdays: string;
-    morningHours: string;
-    lateHours: string;
+    businessDays: string;
+    businessHours: string;
+    closedDay: string;
     closed: string;
     mapTitle: string;
     mapLink: string;
@@ -26,10 +33,9 @@ const CONTENT: Record<
     locationTitle: 'Our Location',
     contactInformation: 'Contact Information',
     businessService: 'Business Service',
-    customerSupport: 'Customer Support',
-    weekdays: 'Monday to Friday',
-    morningHours: '8:00 AM – 6:00 PM',
-    lateHours: '10:00 AM – 4:00 PM',
+    businessDays: 'Saturday to Thursday',
+    businessHours: '08:00 AM – 07:00 PM',
+    closedDay: 'Friday',
     closed: 'Closed',
     mapTitle: 'Store location map',
     mapLink: 'Open in Google Maps',
@@ -38,7 +44,10 @@ const CONTENT: Record<
       'موقعنا',
       'معلومات التواصل',
       'خدمة الأعمال',
-      'خدمة العملاء',
+      'السبت إلى الخميس',
+      'من ٨:٠٠ صباحاً إلى ٧:٠٠ مساءً',
+      'الجمعة',
+      'مغلق',
       'ساعات العمل',
     ],
   },
@@ -47,10 +56,9 @@ const CONTENT: Record<
     locationTitle: 'موقعنا',
     contactInformation: 'معلومات التواصل',
     businessService: 'خدمة الأعمال',
-    customerSupport: 'خدمة العملاء',
-    weekdays: 'من الاثنين إلى الجمعة',
-    morningHours: 'من ٨:٠٠ صباحاً إلى ٦:٠٠ مساءً',
-    lateHours: 'من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً',
+    businessDays: 'السبت إلى الخميس',
+    businessHours: 'من ٨:٠٠ صباحاً إلى ٧:٠٠ مساءً',
+    closedDay: 'الجمعة',
     closed: 'مغلق',
     mapTitle: 'خريطة موقع المتجر',
     mapLink: 'افتح في خرائط جوجل',
@@ -59,7 +67,10 @@ const CONTENT: Record<
       'Our Location',
       'Contact Information',
       'Business Service',
-      'Customer Support',
+      'Saturday to Thursday',
+      '08:00 AM – 07:00 PM',
+      'Friday',
+      'Closed',
       'Working Hours',
     ],
   },
@@ -108,15 +119,59 @@ for (const language of ['en', 'ar'] as const) {
     await expect(page.locator('#contact-heading')).toHaveText(copy.title);
     await expect(page.locator('#location-heading')).toHaveText(copy.locationTitle);
     await expect(page.locator('.contact-entry')).toHaveCount(3);
-    await expect(section.getByRole('link', { name: '30580001' })).toBeVisible();
-    await expect(section.getByRole('link', { name: '66624024' })).toBeVisible();
+    for (const contact of CONTACTS) {
+      const link = section.getByRole('link', { name: contact.phone, exact: true });
+
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', contact.href);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(section.getByText(contact.name, { exact: true })).toBeVisible();
+    }
+
+    await expect(section.locator('.store-address')).toHaveText(ADDRESS);
+    await expect(section).not.toContainText('5CMJ');
     await expect(section.getByText(copy.contactInformation)).toBeVisible();
-    await expect(section.getByText(copy.businessService)).toBeVisible();
-    await expect(section.getByText(copy.customerSupport)).toBeVisible();
-    await expect(section.getByText(copy.weekdays, { exact: true })).toHaveCount(2);
-    await expect(section.getByText(copy.morningHours, { exact: true })).toHaveCount(2);
-    await expect(section.getByText(copy.lateHours, { exact: true })).toHaveCount(1);
-    await expect(section.getByText(copy.closed, { exact: true })).toHaveCount(2);
+    await expect(section.getByText(copy.businessService, { exact: true })).toBeVisible();
+    await expect(section.getByText(copy.businessDays, { exact: true })).toHaveCount(1);
+    await expect(section.getByText(copy.businessHours, { exact: true })).toHaveCount(1);
+    await expect(section.getByText(copy.closedDay, { exact: true })).toHaveCount(1);
+    await expect(section.getByText(copy.closed, { exact: true })).toHaveCount(1);
+    await expect(section.locator('.hours-group')).toHaveCount(1);
+    await expect(section.locator('.hours-row')).toHaveCount(2);
+
+    for (const removedText of [
+      'Customer Support',
+      'خدمة العملاء',
+      'Monday to Friday',
+      'من الاثنين إلى الجمعة',
+      '8:00 AM – 6:00 PM',
+      'من ٨:٠٠ صباحاً إلى ٦:٠٠ مساءً',
+      'Saturday and Sunday',
+      'السبت والأحد',
+      '10:00 AM – 4:00 PM',
+      'من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً',
+    ]) {
+      await expect(section.getByText(removedText, { exact: true })).toHaveCount(0);
+    }
+
+    const footer = page.locator('app-footer');
+    await expect(footer).toBeVisible();
+
+    for (const contact of CONTACTS) {
+      const footerLink = footer.locator(`a.footer-contact[href="${contact.href}"]`);
+
+      await expect(footerLink).toBeVisible();
+      await expect(footerLink).toContainText(contact.name);
+      await expect(footerLink).toContainText(contact.phone);
+      await expect(footerLink).toHaveAttribute('target', '_blank');
+      await expect(footerLink).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+
+    await expect(footer.locator('.footer-address')).toHaveText(ADDRESS);
+    await expect(footer).not.toContainText('5CMJ');
+    await expect(footer.locator('a[href^="tel:"]')).toHaveCount(0);
+    await expect(footer).not.toContainText('66624024');
 
     const iframe = section.locator('iframe');
     await expect(iframe).toHaveCount(1);

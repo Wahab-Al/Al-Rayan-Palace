@@ -155,17 +155,41 @@ describe('Home', () => {
     const contactSection = el.querySelector('.contact-location-section') as HTMLElement;
 
     expect(contactSection.querySelectorAll('.contact-entry').length).toBe(3);
-    expect(contactSection.querySelectorAll('a.contact-phone[href="tel:30580001"]').length).toBe(1);
-    expect(contactSection.querySelectorAll('a.contact-phone[href="tel:66624024"]').length).toBe(1);
-    expect(contactSection.querySelectorAll('.contact-phone.is-placeholder').length).toBe(1);
+    expect(contactSection.querySelectorAll('a.contact-phone').length).toBe(3);
+    expect(contactSection.querySelectorAll('.contact-phone.is-placeholder').length).toBe(0);
+
+    const expectedContacts = [
+      ['عادل صالح', '+974 30666301', 'https://wa.me/97430666301'],
+      ['عامر صالح', '+974 30580001', 'https://wa.me/97430580001'],
+      ['أدهم صالح', '+974 66575789', 'https://wa.me/97466575789'],
+    ] as const;
+
+    for (const [name, displayNumber, href] of expectedContacts) {
+      const link = contactSection.querySelector<HTMLAnchorElement>(
+        `a.contact-phone[href="${href}"]`,
+      );
+
+      expect(link).toBeTruthy();
+      expect(link?.textContent?.trim()).toBe(displayNumber);
+      expect(link?.getAttribute('target')).toBe('_blank');
+      expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(contactSection.textContent).toContain(name);
+    }
+
     expect(contactSection.textContent).toContain('Get in Touch');
     expect(contactSection.textContent).toContain('Contact Information');
     expect(contactSection.textContent).toContain('Business Service');
-    expect(contactSection.textContent).toContain('Customer Support');
-    expect(contactSection.textContent).toContain('Monday to Friday');
-    expect(contactSection.textContent).toContain('8:00 AM – 6:00 PM');
-    expect(contactSection.textContent).toContain('Saturday and Sunday');
-    expect(contactSection.textContent).toContain('10:00 AM – 4:00 PM');
+    expect(contactSection.textContent).toContain('Saturday to Thursday');
+    expect(contactSection.textContent).toContain('08:00 AM – 07:00 PM');
+    expect(contactSection.textContent).toContain('Friday');
+    expect(contactSection.textContent).toContain('Closed');
+    expect(contactSection.querySelectorAll('.hours-group').length).toBe(1);
+    expect(contactSection.querySelectorAll('.hours-row').length).toBe(2);
+
+    expect(contactSection.textContent).not.toContain('Customer Support');
+    expect(contactSection.textContent).not.toContain('Monday to Friday');
+    expect(contactSection.textContent).not.toContain('8:00 AM – 6:00 PM');
+    expect(contactSection.textContent).not.toContain('10:00 AM – 4:00 PM');
 
     TestBed.inject(LanguageStore).setLanguage('ar');
     fixture.detectChanges();
@@ -173,20 +197,27 @@ describe('Home', () => {
     expect(contactSection.textContent).toContain('تواصل معنا');
     expect(contactSection.textContent).toContain('معلومات التواصل');
     expect(contactSection.textContent).toContain('خدمة الأعمال');
-    expect(contactSection.textContent).toContain('خدمة العملاء');
-    expect(contactSection.textContent).toContain('من الاثنين إلى الجمعة');
-    expect(contactSection.textContent).toContain('من ٨:٠٠ صباحاً إلى ٦:٠٠ مساءً');
-    expect(contactSection.textContent).toContain('من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً');
+    expect(contactSection.textContent).toContain('السبت إلى الخميس');
+    expect(contactSection.textContent).toContain('من ٨:٠٠ صباحاً إلى ٧:٠٠ مساءً');
+    expect(contactSection.textContent).toContain('الجمعة');
+    expect(contactSection.textContent).toContain('مغلق');
+    expect(contactSection.textContent).not.toContain('خدمة العملاء');
+    expect(contactSection.textContent).not.toContain('من الاثنين إلى الجمعة');
+    expect(contactSection.textContent).not.toContain('من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً');
     expect(contactSection.textContent).toContain('موقعنا');
     expect(contactSection.querySelector('.panel-content')?.getAttribute('dir')).toBe('rtl');
   });
 
-  it('renders the exact configured map and a link to the original Google Maps location', () => {
+  it('renders the exact configured address, map, and original Google Maps link', () => {
     const el = fixture.nativeElement as HTMLElement;
     const contactSection = el.querySelector('.contact-location-section') as HTMLElement;
     const iframe = contactSection.querySelector('iframe');
     const mapLink = contactSection.querySelector<HTMLAnchorElement>('a.map-link');
+    const address = contactSection.querySelector<HTMLElement>('.store-address');
 
+    expect(address?.textContent?.trim()).toBe('Doha, Qatar');
+    expect(address?.textContent).not.toContain('5CMJ');
+    expect(address?.getAttribute('dir')).toBe('ltr');
     expect(iframe?.getAttribute('src')).toBe(
       'https://www.google.com/maps?q=25.1848889,51.4303333&output=embed',
     );
@@ -220,6 +251,7 @@ describe('Home', () => {
           useValue: {
             contacts: [],
             whatsapp: { primary: '+905350877900', additional: [] },
+            address: 'Doha, Qatar',
             locationEmbedUrl,
             locationUrl: 'https://maps.app.goo.gl/vixKMw6ypZJYLMiY8?g_st=ig',
           },

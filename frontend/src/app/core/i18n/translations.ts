@@ -127,42 +127,19 @@ export const TRANSLATIONS = {
   },
   'contact.workingHours': { en: 'Working Hours', ar: 'ساعات العمل' },
   'contact.businessService': { en: 'Business Service', ar: 'خدمة الأعمال' },
-  'contact.customerSupport': { en: 'Customer Support', ar: 'خدمة العملاء' },
-  'contact.mondayToFriday': {
-    en: 'Monday to Friday',
-    ar: 'من الاثنين إلى الجمعة',
+  'contact.saturdayToThursday': {
+    en: 'Saturday to Thursday',
+    ar: 'السبت إلى الخميس',
   },
-  'contact.saturdayAndSunday': {
-    en: 'Saturday and Sunday',
-    ar: 'السبت والأحد',
-  },
-  'contact.saturday': { en: 'Saturday', ar: 'السبت' },
-  'contact.sunday': { en: 'Sunday', ar: 'الأحد' },
-  'contact.hours8To6': {
-    en: '8:00 AM – 6:00 PM',
-    ar: 'من ٨:٠٠ صباحاً إلى ٦:٠٠ مساءً',
-  },
-  'contact.hours10To4': {
-    en: '10:00 AM – 4:00 PM',
-    ar: 'من ١٠:٠٠ صباحاً إلى ٤:٠٠ مساءً',
+  'contact.friday': { en: 'Friday', ar: 'الجمعة' },
+  'contact.hours8To7': {
+    en: '08:00 AM – 07:00 PM',
+    ar: 'من ٨:٠٠ صباحاً إلى ٧:٠٠ مساءً',
   },
   'contact.closed': { en: 'Closed', ar: 'مغلق' },
-  'contact.namePlaceholder1': {
-    en: 'Contact name 1 (to configure)',
-    ar: 'اسم جهة الاتصال ١ (مطلوب الإعداد)',
-  },
-  'contact.namePlaceholder2': {
-    en: 'Contact name 2 (to configure)',
-    ar: 'اسم جهة الاتصال ٢ (مطلوب الإعداد)',
-  },
-  'contact.namePlaceholder3': {
-    en: 'Contact name 3 (to configure)',
-    ar: 'اسم جهة الاتصال ٣ (مطلوب الإعداد)',
-  },
-  'contact.phonePlaceholder': {
-    en: 'Mobile number (to configure)',
-    ar: 'رقم الجوال (مطلوب الإعداد)',
-  },
+  'contact.nameAdelSaleh': { en: 'عادل صالح', ar: 'عادل صالح' },
+  'contact.nameAmerSaleh': { en: 'عامر صالح', ar: 'عامر صالح' },
+  'contact.nameAdhamSaleh': { en: 'أدهم صالح', ar: 'أدهم صالح' },
   'contact.locationEyebrow': { en: 'VISIT US', ar: 'زرنا' },
   'contact.locationTitle': { en: 'Our Location', ar: 'موقعنا' },
   'contact.mapTitle': { en: 'Store location map', ar: 'خريطة موقع المتجر' },
@@ -279,7 +256,6 @@ export const TRANSLATIONS = {
   },
   'footer.chairs': { en: 'Seating chairs', ar: 'كراسي جلسات' },
   'footer.woodDecor': { en: 'Wood decor', ar: 'ديكورات أخشاب' },
-  'footer.qatar': { en: 'State of Qatar', ar: 'دولة قطر' },
   'footer.copyright': { en: '© 2026 Al Rayan Palace', ar: '© 2026 قصر الريان' },
   'footer.instagram': { en: 'Instagram', ar: 'إنستغرام' },
 

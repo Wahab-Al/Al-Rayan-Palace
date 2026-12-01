@@ -5,14 +5,10 @@ import { environment } from '../../../environments/environment';
 
 export interface StoreContactConfig {
   readonly id: string;
-  /** Localized placeholder or real display name. */
+  /** Localized contact display name. */
   readonly nameKey: TranslationKey;
-  /** Marks a name that still needs to be supplied by the business. */
-  readonly namePlaceholder?: boolean;
-  /** Existing verified phone number. Omit when it still needs to be supplied. */
-  readonly phone?: string;
-  /** Localized placeholder shown when the phone number is not configured. */
-  readonly phoneKey?: TranslationKey;
+  /** Verified phone number shown to customers. */
+  readonly phone: string;
 }
 
 export interface WhatsAppConfig {
@@ -27,6 +23,8 @@ export interface StoreInfoConfig {
   whatsapp: WhatsAppConfig;
   /** Published profile used only when a product has no Instagram post URL. */
   instagramProfileUrl: string;
+  /** Verified business address; contains only fields that are actually supplied. */
+  address: string;
   /** Keyless Google Maps embed URL for the verified store location. */
   locationEmbedUrl: string;
   /** Original Google Maps link opened when customers choose "Open in Google Maps". */
@@ -39,6 +37,7 @@ export const STORE_INFO = new InjectionToken<StoreInfoConfig>('STORE_INFO', {
     contacts: environment.storeContacts,
     whatsapp: environment.whatsapp,
     instagramProfileUrl: environment.instagramProfileUrl,
+    address: environment.storeAddress,
     locationEmbedUrl: environment.storeLocationEmbedUrl,
     locationUrl: environment.storeLocationUrl,
   }),
@@ -69,6 +68,13 @@ export function normalizeInstagramUrl(rawUrl: string | undefined): string | null
 /** Strips formatting so `+905350877900` becomes the wa.me path `905350877900`. */
 export function normalizeWhatsappNumber(number: string): string {
   return number.replace(/[^\d]/g, '');
+}
+
+/** Builds a chat-only WhatsApp link without a prefilled message. */
+export function whatsappChatUrl(number: string): string | null {
+  const digits = normalizeWhatsappNumber(number);
+
+  return digits ? `https://wa.me/${digits}` : null;
 }
 
 export function whatsappUrl(number: string, message: string): string | null {

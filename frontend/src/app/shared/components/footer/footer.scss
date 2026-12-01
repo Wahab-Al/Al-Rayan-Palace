@@ -81,6 +81,16 @@
   color: #f0cf9d;
 }
 
+.footer-contact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.footer-address {
+  overflow-wrap: anywhere;
+}
+
 .separator {
   color: #75665d;
 }

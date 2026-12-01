@@ -25,15 +25,27 @@
       <span>{{ t('footer.woodDecor') }}</span>
       <span class="separator">|</span>
 
-      <a href="tel:30580001"> 30580001 </a>
+      @for (contact of contacts; track contact.id) {
+        <a
+          class="footer-contact"
+          [href]="whatsappHref(contact)"
+          dir="auto"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>{{ t(contact.nameKey) }}</span>
+          <span dir="ltr">{{ contact.phone }}</span>
+        </a>
 
-      <span class="separator">|</span>
+        <span class="separator">|</span>
+      }
 
-      <a href="tel:66624024"> 66624024 </a>
-
-      <span class="separator">|</span>
-
-      <span>{{ t('footer.qatar') }}</span>
+      <span
+        class="footer-address"
+        dir="auto"
+      >
+        {{ address }}
+      </span>
     </div>
 
     <div class="footer-bottom">

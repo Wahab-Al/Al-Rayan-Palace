@@ -94,6 +94,7 @@ describe('ProductShareService', () => {
             contacts: [],
             whatsapp: { primary: '+905350877900', additional: [] },
             instagramProfileUrl: '',
+            address: '',
             locationEmbedUrl: '',
             locationUrl: '',
           },
