@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { adminGateGuard } from './core/guards/admin-gate.guard';
 import { adminGuard } from './core/guards/admin.guard';
 
 export const routes: Routes = [
@@ -34,51 +35,61 @@ export const routes: Routes = [
   },
 
   {
-    path: 'admin/login',
-    loadComponent: () => import('./features/admin/pages/login/login').then((m) => m.Login),
-  },
-
-  {
+    // The gate runs before any admin child, including the login page.
     path: 'admin',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./features/admin/pages/dashboard/dashboard').then((m) => m.Dashboard),
-  },
+    canActivateChild: [adminGateGuard],
+    runGuardsAndResolvers: 'always',
+    children: [
+      {
+        path: 'login',
+        loadComponent: () => import('./features/admin/pages/login/login').then((m) => m.Login),
+      },
 
-  {
-    path: 'admin/products/new',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./features/admin/pages/product-form/product-form').then((m) => m.ProductForm),
-  },
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/dashboard/dashboard').then((m) => m.Dashboard),
+      },
 
-  {
-    path: 'admin/products/:id/edit',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./features/admin/pages/product-form/product-form').then((m) => m.ProductForm),
-  },
+      {
+        path: 'products/new',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/product-form/product-form').then((m) => m.ProductForm),
+      },
 
-  {
-    path: 'admin/products/unassigned',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./features/admin/pages/unassigned-products/unassigned-products').then(
-        (m) => m.UnassignedProducts,
-      ),
-  },
+      {
+        path: 'products/:id/edit',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/product-form/product-form').then((m) => m.ProductForm),
+      },
 
-  {
-    path: 'admin/products',
-    canActivate: [adminGuard],
-    loadComponent: () => import('./features/admin/pages/products/products').then((m) => m.Products),
-  },
+      {
+        path: 'products/unassigned',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/unassigned-products/unassigned-products').then(
+            (m) => m.UnassignedProducts,
+          ),
+      },
 
-  {
-    path: 'admin/categories',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./features/admin/pages/categories/categories').then((m) => m.Categories),
+      {
+        path: 'products',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/products/products').then((m) => m.Products),
+      },
+
+      {
+        path: 'categories',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/categories/categories').then((m) => m.Categories),
+      },
+    ],
   },
 
   {

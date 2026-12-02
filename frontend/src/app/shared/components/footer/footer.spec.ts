@@ -49,6 +49,19 @@ describe('Footer', () => {
     expect(footerInfo.textContent).not.toContain('State of Qatar');
   });
 
+  it('does not expose an admin or gate link in the public footer', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a'));
+
+    expect(
+      links.some((link) => {
+        const href = link.getAttribute('href') ?? '';
+
+        return href.startsWith('/admin') || href.includes('/admin/gate');
+      }),
+    ).toBe(false);
+  });
+
   it('translates every footer label with the selected language', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.footer-title')?.textContent?.trim()).toBe('Al Rayan Palace');

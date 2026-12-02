@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
+  // The production-like gate suite runs from playwright.gate.config.ts.
+  testIgnore: '**/admin-gate.e2e.ts',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   // Angular SSR performs development-time API work per request. Keep E2E page

@@ -6,7 +6,11 @@ test('unauthenticated visitors are redirected from admin products to sign in', a
   await mockPublicApi(page);
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('link', { name: 'Admin' }).click();
+
+  // The public header must not advertise the admin area.
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+
+  await page.goto('/admin/products', { waitUntil: 'domcontentloaded' });
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();

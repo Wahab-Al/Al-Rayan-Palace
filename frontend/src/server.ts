@@ -4,14 +4,45 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
+import {
+  AdminGateConfigError,
+  createAdminGate,
+  loadAdminGateConfig,
+  normalizeRequestPath,
+  resolveTrustProxyHops,
+} from './server/gate';
+
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+
+const gateConfig = (() => {
+  try {
+    return loadAdminGateConfig(process.env);
+  } catch (error) {
+    if (error instanceof AdminGateConfigError) {
+      console.error(`[admin-gate] configuration error: ${error.message}`);
+    }
+
+    throw error;
+  }
+})();
+
+const gate = createAdminGate(gateConfig);
+
+if (!gateConfig) {
+  console.warn('[admin-gate] disabled (non-production and ADMIN_GATE_ENABLED is not "true")');
+}
+
+app.disable('x-powered-by');
+app.set('trust proxy', resolveTrustProxyHops(process.env));
+
 const angularApp = new AngularNodeAppEngine();
 const SKIPPED_UPSTREAM_RESPONSE_HEADERS = new Set([
   'connection',
@@ -26,6 +57,8 @@ const SKIPPED_UPSTREAM_RESPONSE_HEADERS = new Set([
   'upgrade',
   'set-cookie',
 ]);
+
+const GATE_COOKIE_NAMES = gateConfig ? [gateConfig.cookieName, gateConfig.csrfCookieName] : [];
 
 function forwardUpstreamHeaders(headers: Headers, res: express.Response): void {
   headers.forEach((value, name) => {
@@ -53,6 +86,57 @@ async function forwardUpstreamBody(
 
   await pipeline(Readable.fromWeb(body as never), res);
 }
+
+/**
+ * Removes only the gate cookies from an outgoing Cookie header.
+ *
+ * The admin JWT cookie and every unrelated cookie are forwarded unchanged.
+ */
+function stripGateCookies(cookieHeader: string | null): string | null {
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const kept = cookieHeader
+    .split(';')
+    .map((pair) => pair.trim())
+    .filter((pair) => pair.length > 0)
+    .filter((pair) => {
+      const name = pair.split('=')[0]?.trim() ?? '';
+
+      return !GATE_COOKIE_NAMES.includes(name);
+    });
+
+  return kept.length > 0 ? kept.join('; ') : null;
+}
+
+function isAdminLogoutRequest(req: express.Request): boolean {
+  if (req.method !== 'POST') {
+    return false;
+  }
+
+  const normalized = normalizeRequestPath(req.originalUrl);
+
+  return normalized.ok && normalized.key === '/api/auth/logout';
+}
+
+function resolveErrorStatus(error: unknown): number {
+  if (typeof error === 'object' && error !== null) {
+    const candidate = error as { status?: unknown; statusCode?: unknown };
+    const status = candidate.status ?? candidate.statusCode;
+
+    if (typeof status === 'number' && status >= 400 && status < 600) {
+      return status;
+    }
+  }
+
+  return 500;
+}
+
+app.use(cookieParser());
+
+// Classify and protect API requests before anything is proxied to the backend.
+app.use('/api', gate.apiGuard);
 
 app.get('/robots.txt', (_req, res) => {
   const publicSiteUrl = process.env['PUBLIC_SITE_URL']?.replace(/\/$/, '');
@@ -96,6 +180,14 @@ app.use('/api', async (req, res, next) => {
     headers.delete('host');
     headers.delete('connection');
 
+    const forwardedCookie = stripGateCookies(headers.get('cookie'));
+
+    if (forwardedCookie === null) {
+      headers.delete('cookie');
+    } else {
+      headers.set('cookie', forwardedCookie);
+    }
+
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
 
     const upstream = await fetch(new URL(req.originalUrl, apiOrigin), {
@@ -107,23 +199,27 @@ app.use('/api', async (req, res, next) => {
     res.status(upstream.status);
 
     forwardUpstreamHeaders(upstream.headers, res);
+
+    if (res.locals['gateProtected'] === true) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+
+    // The backend clears the admin JWT; the frontend clears the gate cookie.
+    if (upstream.ok && isAdminLogoutRequest(req)) {
+      gate.clearGateCookie(res);
+    }
+
     await forwardUpstreamBody(upstream.body, res);
   } catch (error) {
     next(error);
   }
 });
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+// Gate page, gate status, and gate form submission.
+app.use(gate.router);
+
+// Require a verified gate session before Angular renders any admin page.
+app.use(gate.pageGuard);
 
 /**
  * Serve static files from /browser
@@ -138,13 +234,42 @@ app.use(
 
 /**
  * Handle all other requests by rendering the Angular application.
+ *
+ * The verified gate context is passed through `REQUEST_CONTEXT` so a
+ * server-rendered admin route can never rely on a browser-only guard.
  */
 app.use((req, res, next) => {
   angularApp
-    .handle(req)
+    .handle(req, res.locals['adminGate'])
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
+
+// Safe final error handler: no stack traces, secrets, or request bodies.
+app.use(
+  (error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
+
+    const status = resolveErrorStatus(error);
+
+    console.error('[ssr] request failed:', error instanceof Error ? error.name : 'unknown error');
+
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (req.originalUrl.startsWith('/api')) {
+      res.status(status).json({ message: status === 400 ? 'Bad request' : 'Server error' });
+      return;
+    }
+
+    res
+      .status(status)
+      .type('text')
+      .send(status === 400 ? 'Bad request' : 'Server error');
+  },
+);
 
 /**
  * Start the server if this module is the main entry point, or it is ran via PM2.

@@ -132,6 +132,16 @@ describe('Header', () => {
     expect(homeLink().textContent?.trim()).toBe('الرئيسية');
   });
 
+  it('does not expose an admin navigation link to unauthenticated visitors', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a'));
+
+    expect(el.querySelector('.admin-link')).toBeNull();
+    expect(links.some((link) => (link.getAttribute('href') ?? '').startsWith('/admin'))).toBe(
+      false,
+    );
+  });
+
   it('keeps the switcher LTR and does not set a global RTL direction', () => {
     const el = fixture.nativeElement as HTMLElement;
 
