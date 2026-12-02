@@ -154,6 +154,53 @@ a.contact-phone:hover {
   text-decoration: underline;
 }
 
+.contact-phone-group {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 0.35rem;
+
+  min-width: 0;
+}
+
+.contact-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+
+  border-radius: 50%;
+
+  color: #128c7e;
+
+  text-decoration: none;
+
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.contact-whatsapp:hover {
+  background: rgba(37, 211, 102, 0.16);
+  color: #0b6b4f;
+  transform: translateY(-1px);
+}
+
+.contact-whatsapp:focus-visible {
+  outline: 2px solid #128c7e;
+  outline-offset: 2px;
+}
+
+.contact-whatsapp .whatsapp-icon {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
 .hours-group {
   margin-top: 1.25rem;
 }

@@ -140,6 +140,10 @@ export const TRANSLATIONS = {
   'contact.nameAdelSaleh': { en: 'عادل صالح', ar: 'عادل صالح' },
   'contact.nameAmerSaleh': { en: 'عامر صالح', ar: 'عامر صالح' },
   'contact.nameAdhamSaleh': { en: 'أدهم صالح', ar: 'أدهم صالح' },
+  'contact.whatsappAria': {
+    en: 'Contact {name} on WhatsApp',
+    ar: 'تواصل مع {name} عبر واتساب',
+  },
   'contact.locationEyebrow': { en: 'VISIT US', ar: 'زرنا' },
   'contact.locationTitle': { en: 'Our Location', ar: 'موقعنا' },
   'contact.mapTitle': { en: 'Store location map', ar: 'خريطة موقع المتجر' },
@@ -226,27 +230,22 @@ export const TRANSLATIONS = {
   'productDetail.imageAlt': { en: '{title} image {index}', ar: 'صورة {title} {index}' },
   'productDetail.clickMe': { en: 'Click me', ar: 'اضغط هنا' },
   'productDetail.featured': { en: 'Featured', ar: 'الأكثر مبيعا' },
-  'productDetail.viewInstagram': {
-    en: 'View on Instagram',
-    ar: 'عرض المنتج على إنستغرام',
+  'productDetail.contactForProduct': {
+    en: 'Contact us for it',
+    ar: 'تواصل معنا بخصوص هذا المنتج',
+  },
+  'productDetail.contactCopied': {
+    en: 'Product link copied. The Instagram conversation has opened — paste the link there and send it.',
+    ar: 'تم نسخ رابط المنتج. تم فتح محادثة إنستغرام — الصق الرابط هناك وأرسله.',
+  },
+  'productDetail.contactCopyFailed': {
+    en: 'Could not copy the product link automatically. The Instagram conversation is still opening — please copy the product link manually.',
+    ar: 'تعذر نسخ رابط المنتج تلقائياً. ما زالت محادثة إنستغرام تُفتح — يرجى نسخ رابط المنتج يدوياً.',
   },
   'whatsapp.button': { en: 'Contact on WhatsApp', ar: 'تواصل عبر واتساب' },
   'whatsapp.message': {
     en: 'Hello Al Rayan Palace, I am interested in this product:\n\nProduct: {title}\n\nProduct link: {url}\n\nPlease provide me with more information. Thank you.',
     ar: 'مرحباً Al Rayan Palace، أنا مهتم بهذا المنتج:\n\nاسم المنتج: {title}\n\nرابط المنتج: {url}\n\nأرجو تزويدي بمزيد من المعلومات. شكراً لكم.',
-  },
-  'productDetail.linkCopied': { en: 'Link copied', ar: 'تم نسخ الرابط' },
-  'productDetail.copiedHint': {
-    en: 'Product link copied. Review the message in WhatsApp before sending.',
-    ar: 'تم نسخ رابط المنتج. راجع الرسالة في واتساب قبل الإرسال.',
-  },
-  'productDetail.copyHint': {
-    en: 'The product link will be copied before WhatsApp opens.',
-    ar: 'سيتم نسخ رابط المنتج قبل فتح واتساب.',
-  },
-  'productDetail.copyFailedHint': {
-    en: 'Could not copy the link automatically. WhatsApp is still opening.',
-    ar: 'تعذر نسخ الرابط تلقائياً. ما زال يتم فتح واتساب.',
   },
 
   'footer.title': { en: 'Al Rayan Palace', ar: 'قصر الريان' },
@@ -257,6 +256,7 @@ export const TRANSLATIONS = {
   'footer.chairs': { en: 'Seating chairs', ar: 'كراسي جلسات' },
   'footer.woodDecor': { en: 'Wood decor', ar: 'ديكورات أخشاب' },
   'footer.copyright': { en: '© 2026 Al Rayan Palace', ar: '© 2026 قصر الريان' },
+  'footer.established': { en: 'Established in 2008', ar: 'تأسس عام 2008' },
   'footer.instagram': { en: 'Instagram', ar: 'إنستغرام' },
 
   // ------------------------------------------------------------ admin login

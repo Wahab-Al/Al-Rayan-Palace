@@ -6,7 +6,6 @@ import { vi } from 'vitest';
 import { ProductService } from '../../services/product';
 import type { Product } from '../../../../shared/models/product';
 import { LanguageStore } from '../../../../core/state/language.store';
-import { ProductShareService } from '../../../../core/services/product-share';
 import { ProductDetail } from './product-details';
 
 describe('ProductDetail', () => {
@@ -77,11 +76,19 @@ describe('ProductDetail', () => {
     }
   });
 
-  function whatsappLink(): HTMLAnchorElement {
+  function contactButton(): HTMLAnchorElement {
     const element = fixture.nativeElement as HTMLElement;
-    const link = element.querySelector<HTMLAnchorElement>('app-whatsapp-button a.whatsapp-button');
+    const link = element.querySelector<HTMLAnchorElement>('a.instagram-button');
     expect(link).toBeTruthy();
     return link!;
+  }
+
+  function notificationText(): string {
+    const element = fixture.nativeElement as HTMLElement;
+
+    return (element.querySelector('.contact-notification')?.textContent ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   it('shows the main image on the left and two selectable thumbnails', () => {
@@ -98,80 +105,83 @@ describe('ProductDetail', () => {
     expect(mainImage?.src).toBe(product.images?.[1]);
   });
 
-  it('shows both contact actions together and no old copy-link button', () => {
+  it('shows only the Instagram contact action and no WhatsApp controls', () => {
     const element = fixture.nativeElement as HTMLElement;
-    const instagramLink = element.querySelector<HTMLAnchorElement>('a.instagram-button');
+    const link = contactButton();
 
-    expect(instagramLink?.textContent).toContain('View on Instagram');
-    expect(instagramLink?.getAttribute('href')).toBe('https://www.instagram.com/alrayan_palacee/');
-    expect(instagramLink?.querySelector('svg.instagram-icon')).toBeTruthy();
-    expect(element.querySelector('.contact-actions app-whatsapp-button')).toBeTruthy();
-    expect(element.textContent).toContain('Contact on WhatsApp');
-    expect(whatsappLink().querySelector('svg.whatsapp-icon')).toBeTruthy();
-    expect(element.querySelector('button.copy-product-link')).toBeNull();
+    expect(link.textContent).toContain('Contact us for it');
+    expect(link.getAttribute('href')).toBe('https://ig.me/m/alrayan_palacee');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.querySelector('svg.instagram-icon')).toBeTruthy();
+
+    expect(element.querySelector('app-whatsapp-button')).toBeNull();
+    expect(element.querySelector('a.whatsapp-button')).toBeNull();
+    expect(element.querySelector('svg.whatsapp-icon')).toBeNull();
+    expect(element.querySelector('a[href*="wa.me"]')).toBeNull();
+    expect(element.querySelector('.product-detail')?.textContent).not.toContain('WhatsApp');
+    expect(element.querySelector('.product-detail')?.textContent).not.toContain('واتساب');
   });
 
-  it('builds the WhatsApp URL from the shared service in English', () => {
-    const url = new URL(whatsappLink().getAttribute('href') ?? '');
-    const expected = TestBed.inject(ProductShareService).message(product, canonicalUrl);
+  it('opens the configured Instagram DM conversation instead of the product post', async () => {
+    await setup({ ...product, instagramUrl: 'https://www.instagram.com/p/example/' });
 
-    expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/905350877900');
-    expect(url.searchParams.get('text')).toBe(expected);
-    expect(expected).toBe(
-      `Hello Al Rayan Palace, I am interested in this product:\n\nProduct: ${product.title}\n\nProduct link: ${canonicalUrl}\n\nPlease provide me with more information. Thank you.`,
-    );
+    const link = contactButton();
+
+    expect(link.getAttribute('href')).toBe('https://ig.me/m/alrayan_palacee');
+    expect(link.getAttribute('href')).not.toContain('/p/example');
   });
 
-  it('builds the Arabic WhatsApp message when Arabic is selected', () => {
-    TestBed.inject(LanguageStore).setLanguage('ar');
-    fixture.detectChanges();
-
-    const element = fixture.nativeElement as HTMLElement;
-    const link = whatsappLink();
-    const url = new URL(link.getAttribute('href') ?? '');
-
-    expect(link.textContent).toContain('تواصل عبر واتساب');
-    expect(url.searchParams.get('text')).toBe(
-      `مرحباً Al Rayan Palace، أنا مهتم بهذا المنتج:\n\nاسم المنتج: ${product.title}\n\nرابط المنتج: ${canonicalUrl}\n\nأرجو تزويدي بمزيد من المعلومات. شكراً لكم.`,
-    );
-  });
-
-  it('copies the canonical URL and shows the copied hint', async () => {
-    whatsappLink().click();
+  it('copies the canonical product URL and shows the localized success notification', async () => {
+    contactButton().click();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(writeText).toHaveBeenCalledWith(canonicalUrl);
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.copy-link-hint')?.textContent,
-    ).toContain('Product link copied.');
+    expect(notificationText()).toBe(
+      'Product link copied. The Instagram conversation has opened — paste the link there and send it.',
+    );
+    expect(notificationText()).not.toMatch(/\bmessage (?:was )?sent\b/i);
+
+    const notice = (fixture.nativeElement as HTMLElement).querySelector('.contact-notification');
+    expect(notice?.getAttribute('role')).toBe('status');
+    expect(notice?.getAttribute('aria-live')).toBe('polite');
   });
 
-  it('keeps WhatsApp available and shows a graceful notice on clipboard failure', async () => {
+  it('keeps the Instagram DM link available and shows a graceful notice on clipboard failure', async () => {
     writeText.mockRejectedValueOnce(new Error('permission denied'));
-    const hrefBeforeClick = whatsappLink().getAttribute('href');
 
-    whatsappLink().click();
+    const link = contactButton();
+    const hrefBeforeClick = link.getAttribute('href');
+
+    link.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(whatsappLink().getAttribute('href')).toBe(hrefBeforeClick);
+    expect(contactButton().getAttribute('href')).toBe(hrefBeforeClick);
+    expect(hrefBeforeClick).toBe('https://ig.me/m/alrayan_palacee');
+    expect(notificationText()).toBe(
+      'Could not copy the product link automatically. The Instagram conversation is still opening — please copy the product link manually.',
+    );
+    expect(notificationText()).not.toMatch(/\bmessage (?:was )?sent\b/i);
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.copy-link-hint')?.textContent,
-    ).toContain('Could not copy the link automatically. WhatsApp is still opening.');
+      (fixture.nativeElement as HTMLElement).querySelector('.contact-notification.is-error'),
+    ).toBeTruthy();
   });
 
-  it('uses the direct Instagram post when present and keeps WhatsApp available', async () => {
-    await setup({ ...product, instagramUrl: 'https://www.instagram.com/p/example/' });
+  it('shows the Arabic contact label and localized success notification', async () => {
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    fixture.detectChanges();
 
-    const instagramLink = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-      'a.instagram-button',
+    expect(contactButton().textContent).toContain('تواصل معنا بخصوص هذا المنتج');
+
+    contactButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(notificationText()).toBe(
+      'تم نسخ رابط المنتج. تم فتح محادثة إنستغرام — الصق الرابط هناك وأرسله.',
     );
-
-    expect(instagramLink?.getAttribute('href')).toBe('https://www.instagram.com/p/example/');
-    expect(instagramLink?.getAttribute('target')).toBe('_blank');
-    expect(instagramLink?.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(instagramLink?.textContent).toContain('View on Instagram');
-    expect(whatsappLink()).toBeTruthy();
+    expect(notificationText()).not.toContain('تم إرسال الرسالة');
   });
 });

@@ -10,11 +10,10 @@ import type { Product } from '../../../../shared/models/product';
 import { ProductDetailStore } from '../../state/product-detail.store';
 import { LanguageStore } from '../../../../core/state/language.store';
 import { ProductShareService } from '../../../../core/services/product-share';
-import { WhatsappButton } from '../../../../shared/components/whatsapp-button/whatsapp-button';
 
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink, WhatsappButton],
+  imports: [RouterLink],
   providers: [ProductDetailStore],
   templateUrl: './product-details.html',
   styleUrl: './product-details.scss',
@@ -37,11 +36,11 @@ export class ProductDetail {
 
   readonly t = this.languageStore.t;
   readonly language = this.languageStore.language;
+  readonly instagramDmHref = this.share.instagramDmHref();
 
   readonly product = this.productStore.product;
   readonly activeImageIndex = this.productStore.activeImageIndex;
-  readonly linkCopied = signal(false);
-  readonly copyFailed = signal(false);
+  readonly contactNotice = signal<'copied' | 'failed' | null>(null);
   readonly loading = this.productStore.isLoading;
   readonly error = this.productStore.error;
 
@@ -68,18 +67,16 @@ export class ProductDetail {
     this.productStore.selectImage(index);
   }
 
-  instagramHref(product: Product): string | null {
-    return this.share.instagramHref(product);
-  }
+  /**
+   * The anchor's default navigation opens the DM from the user's direct click.
+   * Clipboard work runs separately so a failure can never block that navigation.
+   */
+  contactForProduct(product: Product): void {
+    this.contactNotice.set(null);
 
-  resetShareHint(): void {
-    this.linkCopied.set(false);
-    this.copyFailed.set(false);
-  }
-
-  onCopyResult(copied: boolean): void {
-    this.linkCopied.set(copied);
-    this.copyFailed.set(!copied);
+    void this.share
+      .copyProductUrl(product)
+      .then((copied) => this.contactNotice.set(copied ? 'copied' : 'failed'));
   }
 
   private updateMetadata(product: Product): void {

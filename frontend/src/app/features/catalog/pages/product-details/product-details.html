@@ -107,12 +107,13 @@
         }
 
         <div class="contact-actions">
-          @if (instagramHref(item); as instagramUrl) {
+          @if (instagramDmHref; as instagramDmUrl) {
             <a
               class="contact-button instagram-button"
-              [href]="instagramUrl"
+              [href]="instagramDmUrl"
               target="_blank"
               rel="noopener noreferrer"
+              (click)="contactForProduct(item)"
             >
               <svg
                 class="instagram-icon"
@@ -124,28 +125,25 @@
                   d="M7.75 2C4.57 2 2 4.57 2 7.75v8.5C2 19.43 4.57 22 7.75 22h8.5C19.43 22 22 19.43 22 16.75v-8.5C22 4.57 19.43 2 16.75 2h-8.5Zm0 2h8.5c1.52 0 2.75 1.23 2.75 2.75v8.5c0 1.52-1.23 2.75-2.75 2.75h-8.5A2.75 2.75 0 0 1 5 16.25v-8.5C5 5.23 6.23 4 7.75 4Zm8.75 1.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"
                 ></path>
               </svg>
-              <span>{{ t('productDetail.viewInstagram') }}</span>
+              <span>{{ t('productDetail.contactForProduct') }}</span>
             </a>
           }
-          <app-whatsapp-button
-            [product]="item"
-            (shareStart)="resetShareHint()"
-            (copyResult)="onCopyResult($event)"
-          />
         </div>
 
-        <p
-          class="copy-link-hint"
-          aria-live="polite"
-        >
-          @if (copyFailed()) {
-            {{ t('productDetail.copyFailedHint') }}
-          } @else if (linkCopied()) {
-            {{ t('productDetail.copiedHint') }}
-          } @else {
-            {{ t('productDetail.copyHint') }}
-          }
-        </p>
+        @if (contactNotice(); as notice) {
+          <p
+            class="contact-notification"
+            [class.is-error]="notice === 'failed'"
+            role="status"
+            aria-live="polite"
+          >
+            {{
+              notice === 'copied'
+                ? t('productDetail.contactCopied')
+                : t('productDetail.contactCopyFailed')
+            }}
+          </p>
+        }
       </div>
     </div>
   }

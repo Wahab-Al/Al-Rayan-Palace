@@ -241,14 +241,26 @@ h1 {
   outline-offset: 2px;
 }
 
-app-whatsapp-button {
-  display: block;
+.contact-notification {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.9rem;
+
+  border: 1px solid #b8e0d2;
+  border-radius: 10px;
+
+  background: #f1fbf7;
+  color: #1f6b52;
+
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.copy-link-hint {
-  margin: 0.6rem 0 0;
-  color: var(--color-muted);
-  font-size: 0.85rem;
+.contact-notification.is-error {
+  border-color: #e7b8b8;
+
+  background: #fff4f4;
+  color: #9d2f2f;
 }
 
 .contact-button:hover {
@@ -378,10 +390,5 @@ app-whatsapp-button {
 
   .contact-button {
     width: 100%;
-  }
-
-  app-whatsapp-button {
-    width: 100%;
-    margin-top: 0;
   }
 }

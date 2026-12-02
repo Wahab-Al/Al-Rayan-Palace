@@ -76,14 +76,13 @@ describe('ProductShareService', () => {
     );
   });
 
-  it('prefers a valid product Instagram post and falls back to the configured profile', () => {
-    expect(
-      service.instagramHref({ ...product, instagramUrl: 'https://www.instagram.com/p/example/' }),
-    ).toBe('https://www.instagram.com/p/example/');
-    expect(service.instagramHref(product)).toBe('https://www.instagram.com/alrayan_palacee/');
+  it('builds the configured Instagram DM URL from the business profile', () => {
+    expect(service.instagramDmHref()).toBe('https://ig.me/m/alrayan_palacee');
+    expect(service.instagramDmHref()).not.toContain('/p/');
+    expect(service.instagramDmHref()).not.toContain('instagram.com/p/');
   });
 
-  it('returns no Instagram destination when neither URL is valid', async () => {
+  it('returns no Instagram DM destination when the configured profile is not a profile URL', async () => {
     TestBed.resetTestingModule();
 
     await TestBed.configureTestingModule({
@@ -93,7 +92,7 @@ describe('ProductShareService', () => {
           useValue: {
             contacts: [],
             whatsapp: { primary: '+905350877900', additional: [] },
-            instagramProfileUrl: '',
+            instagramProfileUrl: 'https://www.instagram.com/p/example/',
             address: '',
             locationEmbedUrl: '',
             locationUrl: '',
@@ -104,12 +103,7 @@ describe('ProductShareService', () => {
 
     const isolatedService = TestBed.inject(ProductShareService);
 
-    expect(
-      isolatedService.instagramHref({
-        ...product,
-        instagramUrl: 'https://example.com/not-instagram',
-      }),
-    ).toBeNull();
+    expect(isolatedService.instagramDmHref()).toBeNull();
   });
 
   it('copies the canonical URL and reports success', async () => {

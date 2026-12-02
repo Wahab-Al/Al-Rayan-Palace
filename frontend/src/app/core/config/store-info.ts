@@ -65,6 +65,36 @@ export function normalizeInstagramUrl(rawUrl: string | undefined): string | null
   }
 }
 
+/**
+ * Extracts the business username from a verified Instagram profile URL.
+ * Multi-segment URLs (posts, reels, etc.) are rejected so they can never be
+ * mistaken for a direct-message username.
+ */
+export function instagramUsername(rawUrl: string | undefined): string | null {
+  const normalized = normalizeInstagramUrl(rawUrl);
+  if (!normalized) return null;
+
+  try {
+    const url = new URL(normalized);
+    const segments = url.pathname.split('/').filter(Boolean);
+
+    if (segments.length !== 1) return null;
+
+    const username = decodeURIComponent(segments[0]);
+
+    return /^[A-Za-z0-9._]+$/.test(username) ? username : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Builds the direct-message URL for the configured Instagram business account. */
+export function instagramDmUrl(rawProfileUrl: string | undefined): string | null {
+  const username = instagramUsername(rawProfileUrl);
+
+  return username ? `https://ig.me/m/${encodeURIComponent(username)}` : null;
+}
+
 /** Strips formatting so `+905350877900` becomes the wa.me path `905350877900`. */
 export function normalizeWhatsappNumber(number: string): string {
   return number.replace(/[^\d]/g, '');

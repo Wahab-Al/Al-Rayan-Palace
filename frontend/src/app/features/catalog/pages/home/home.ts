@@ -54,6 +54,11 @@ export class Home {
     return whatsappChatUrl(contact.phone);
   }
 
+  /** Accessible, localized label for the small WhatsApp icon beside a number. */
+  whatsappAriaLabel(contact: StoreContactConfig): string {
+    return this.t('contact.whatsappAria', { name: this.t(contact.nameKey) });
+  }
+
   readonly mapEmbedUrl: SafeResourceUrl | null = this.buildMapEmbedUrl(
     this.storeInfo.locationEmbedUrl,
   );

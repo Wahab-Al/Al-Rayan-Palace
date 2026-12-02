@@ -1,16 +1,16 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 
-import { normalizeInstagramUrl, STORE_INFO, whatsappUrl } from '../config/store-info';
+import { instagramDmUrl, STORE_INFO, whatsappUrl } from '../config/store-info';
 import { translate } from '../i18n/translations';
 import { LanguageStore } from '../state/language.store';
 import type { Product } from '../../shared/models/product';
 
-type ShareableProduct = Pick<Product, 'id' | 'title' | 'instagramUrl'>;
+type ShareableProduct = Pick<Product, 'id' | 'title'>;
 
 /**
- * Single source of truth for public product URLs, localized WhatsApp messages,
- * clipboard copying, and duplicate-click protection.
+ * Single source of truth for public product URLs, Instagram DM destinations,
+ * localized WhatsApp messages, clipboard copying, and duplicate-click protection.
  */
 @Injectable({ providedIn: 'root' })
 export class ProductShareService {
@@ -39,12 +39,9 @@ export class ProductShareService {
     return whatsappUrl(this.storeInfo.whatsapp.primary, this.message(product));
   }
 
-  /** Product post URL first, then the published profile; null means show no button. */
-  instagramHref(product: ShareableProduct): string | null {
-    return (
-      normalizeInstagramUrl(product.instagramUrl) ??
-      normalizeInstagramUrl(this.storeInfo.instagramProfileUrl)
-    );
+  /** Direct-message destination for the configured Instagram business account. */
+  instagramDmHref(): string | null {
+    return instagramDmUrl(this.storeInfo.instagramProfileUrl);
   }
 
   /**

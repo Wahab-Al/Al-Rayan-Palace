@@ -31,6 +31,28 @@ describe('UI translations', () => {
     expect(translate('ar', 'productForm.featuredLabel')).toBe('الأكثر مبيعا');
   });
 
+  it('localizes the product Instagram contact action and WhatsApp icon labels', () => {
+    expect(translate('en', 'productDetail.contactForProduct')).toBe('Contact us for it');
+    expect(translate('ar', 'productDetail.contactForProduct')).toBe('تواصل معنا بخصوص هذا المنتج');
+
+    expect(translate('en', 'productDetail.contactCopied')).toBe(
+      'Product link copied. The Instagram conversation has opened — paste the link there and send it.',
+    );
+    expect(translate('ar', 'productDetail.contactCopied')).toBe(
+      'تم نسخ رابط المنتج. تم فتح محادثة إنستغرام — الصق الرابط هناك وأرسله.',
+    );
+    expect(translate('en', 'productDetail.contactCopied')).not.toMatch(
+      /\bmessage (?:was )?sent\b/i,
+    );
+
+    expect(translate('en', 'contact.whatsappAria', { name: 'عادل صالح' })).toBe(
+      'Contact عادل صالح on WhatsApp',
+    );
+    expect(translate('ar', 'contact.whatsappAria', { name: 'عادل صالح' })).toBe(
+      'تواصل مع عادل صالح عبر واتساب',
+    );
+  });
+
   it('translates all public and admin navigation, button and message labels', () => {
     const keys: TranslationKey[] = [
       'header.home',

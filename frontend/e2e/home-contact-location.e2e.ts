@@ -121,12 +121,30 @@ for (const language of ['en', 'ar'] as const) {
     await expect(page.locator('.contact-entry')).toHaveCount(3);
     for (const contact of CONTACTS) {
       const link = section.getByRole('link', { name: contact.phone, exact: true });
+      const iconLabel =
+        language === 'en'
+          ? `Contact ${contact.name} on WhatsApp`
+          : `تواصل مع ${contact.name} عبر واتساب`;
+      const iconLink = section.getByRole('link', { name: iconLabel });
 
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', contact.href);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       await expect(section.getByText(contact.name, { exact: true })).toBeVisible();
+
+      await expect(iconLink).toBeVisible();
+      await expect(iconLink).toHaveAttribute('href', contact.href);
+      await expect(iconLink).toHaveAttribute('target', '_blank');
+      await expect(iconLink).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(iconLink.locator('svg.whatsapp-icon')).toBeVisible();
+
+      const entry = section.locator('.contact-entry').filter({ hasText: contact.phone });
+      await expect(entry.locator('.contact-phone-group a.contact-phone')).toHaveText(contact.phone);
+      await expect(entry.locator('.contact-phone-group a.contact-whatsapp')).toHaveAttribute(
+        'href',
+        contact.href,
+      );
     }
 
     await expect(section.locator('.store-address')).toHaveText(ADDRESS);

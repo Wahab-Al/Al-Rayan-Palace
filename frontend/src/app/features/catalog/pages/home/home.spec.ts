@@ -208,6 +208,53 @@ describe('Home', () => {
     expect(contactSection.querySelector('.panel-content')?.getAttribute('dir')).toBe('rtl');
   });
 
+  it('places a WhatsApp icon link beside each contact number with a localized accessible label', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const contactSection = el.querySelector('.contact-location-section') as HTMLElement;
+
+    const expectedContacts = [
+      ['عادل صالح', '+974 30666301', 'https://wa.me/97430666301'],
+      ['عامر صالح', '+974 30580001', 'https://wa.me/97430580001'],
+      ['أدهم صالح', '+974 66575789', 'https://wa.me/97466575789'],
+    ] as const;
+
+    expect(contactSection.querySelectorAll('a.contact-whatsapp').length).toBe(3);
+
+    for (const [name, displayNumber, href] of expectedContacts) {
+      const entry = Array.from(contactSection.querySelectorAll<HTMLElement>('.contact-entry')).find(
+        (item) => item.textContent?.includes(name),
+      );
+
+      expect(entry).toBeTruthy();
+
+      const group = entry!.querySelector<HTMLElement>('.contact-phone-group');
+      const phone = group?.querySelector<HTMLAnchorElement>('a.contact-phone');
+      const icon = group?.querySelector<HTMLAnchorElement>('a.contact-whatsapp');
+
+      expect(group).toBeTruthy();
+      expect(phone?.textContent?.trim()).toBe(displayNumber);
+      expect(phone?.getAttribute('href')).toBe(href);
+      expect(phone?.getAttribute('target')).toBe('_blank');
+      expect(phone?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(phone?.nextElementSibling).toBe(icon);
+      expect(icon?.getAttribute('href')).toBe(href);
+      expect(icon?.getAttribute('target')).toBe('_blank');
+      expect(icon?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(icon?.getAttribute('aria-label')).toBe(`Contact ${name} on WhatsApp`);
+      expect(icon?.querySelector('svg.whatsapp-icon')).toBeTruthy();
+    }
+
+    TestBed.inject(LanguageStore).setLanguage('ar');
+    fixture.detectChanges();
+
+    const arabicIcon = contactSection.querySelector<HTMLAnchorElement>(
+      'a.contact-whatsapp[href="https://wa.me/97430666301"]',
+    );
+
+    expect(arabicIcon?.getAttribute('aria-label')).toBe('تواصل مع عادل صالح عبر واتساب');
+    expect(contactSection.querySelector('.panel-content')?.getAttribute('dir')).toBe('rtl');
+  });
+
   it('renders the exact configured address, map, and original Google Maps link', () => {
     const el = fixture.nativeElement as HTMLElement;
     const contactSection = el.querySelector('.contact-location-section') as HTMLElement;

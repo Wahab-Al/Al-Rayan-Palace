@@ -65,6 +65,9 @@ describe('Footer', () => {
   it('translates every footer label with the selected language', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.footer-title')?.textContent?.trim()).toBe('Al Rayan Palace');
+    expect(el.querySelector('.footer-established')?.textContent?.trim()).toBe(
+      'Established in 2008',
+    );
     expect(el.querySelector('.footer-bottom')?.textContent).toContain('Instagram');
 
     TestBed.inject(LanguageStore).setLanguage('ar');
@@ -72,7 +75,9 @@ describe('Footer', () => {
 
     expect(el.querySelector('.footer-title')?.textContent?.trim()).toBe('قصر الريان');
     expect(el.querySelector('.footer-tagline')?.textContent).toContain('للمفروشات');
+    expect(el.querySelector('.footer-established')?.textContent?.trim()).toBe('تأسس عام 2008');
     expect(el.querySelector('.footer-bottom')?.textContent).toContain('إنستغرام');
     expect(el.querySelector('.footer-bottom')?.textContent).not.toContain('Instagram');
+    expect(el.querySelector('.footer-bottom')?.textContent).not.toContain('Established in 2008');
   });
 });
