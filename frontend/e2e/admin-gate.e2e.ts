@@ -112,6 +112,7 @@ test.describe('admin page gate', () => {
     expect(html).not.toContain('<script');
     expect(html).not.toContain('http://');
     expect(response.headers()['cache-control']).toContain('no-store');
+    expect(response.headers()['referrer-policy']).toBe('strict-origin');
     expect(response.headers()['x-frame-options']).toBe('DENY');
     expect(response.headers()['content-security-policy']).toContain("default-src 'none'");
   });
@@ -480,6 +481,28 @@ test.describe('browser behavior', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+  });
+
+  test('browser gate form submits the site origin and unlocks the gate', async ({ page }) => {
+    await page.goto('/admin/gate?next=%2Fadmin%2Flogin', { waitUntil: 'domcontentloaded' });
+    await page.locator('#code').fill(GATE_TEST_CODE);
+
+    const [postRequest] = await Promise.all([
+      page.waitForRequest(
+        (request) =>
+          request.method() === 'POST' && new URL(request.url()).pathname === '/admin/gate',
+      ),
+      page.locator('form button[type="submit"]').click(),
+    ]);
+
+    const headers = await postRequest.allHeaders();
+
+    // Local runs use HTTP; the production PUBLIC_SITE_URL supplies the HTTPS origin.
+    expect(headers['origin']).toBe(new URL(GATE_BASE_URL).origin);
+    expect(headers['sec-fetch-site']).toBe('same-origin');
+
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   });
 
   test('admin login still works behind the gate', async ({ page, context, request }) => {
